@@ -27,7 +27,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       <Dialog open={!!args} onOpenChange={(o) => !o && setArgs(null)}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-3xl p-5 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-xl sm:p-7">
+        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:max-w-xl sm:p-7">
           <DialogHeader>
             <DialogTitle className="text-xl">{title}</DialogTitle>
             <DialogDescription>Write a project title and a few pointers. The day is marked on your calendar automatically.</DialogDescription>

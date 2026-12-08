@@ -16,7 +16,8 @@ Local-first React 19 + Vite + Tailwind v4 + shadcn/ui app with optional Supabase
    If a change touches none of them, say so in your summary.
 3. **Never commit secrets.** Real Supabase values live only in `.env.local` (git-ignored). Only `.env.example` with empty values is committed. Never put a service-role key in a `VITE_*` variable, since Vite inlines those into the browser bundle.
 4. **Dates are local strings** (`YYYY-MM-DD` via `ymd()` / `parseDay()`); never use `toISOString()` for days.
-5. **Respect reduced motion.** New animations must use the motion tokens (`ease-spring`, `animate-rise`, `animate-pop`, `animate-wiggle`) so the global `prefers-reduced-motion` rule turns them off.
+5. **On phones, modals and dropdowns open as bottom sheets.** Below 768px (`useIsMobile`), every dialog, popover, dropdown, picker or settings panel rises from the bottom with a grab handle and drag-down-to-close. Build them from the shared primitives (`Dialog`, `Popover`, `Sheet side="bottom"`), which already do this through `src/components/ui/bottom-sheet.tsx`; never hand-roll a centred modal or floating menu for phones. Give each `PopoverContent` a `title`, since it heads the sheet. If you add a new overlay primitive (Select, DropdownMenu, Command ...), make it switch to the bottom sheet on phones the same way.
+6. **Respect reduced motion.** New animations must use the motion tokens (`ease-spring`, `animate-rise`, `animate-pop`, `animate-wiggle`) so the global `prefers-reduced-motion` rule turns them off.
 
 ## Commands
 

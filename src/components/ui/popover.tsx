@@ -2,17 +2,32 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Popover as PopoverPrimitive } from "radix-ui"
+import { Dialog as DialogPrimitive, Popover as PopoverPrimitive } from "radix-ui"
+import { BOTTOM_SHEET, SheetGrabber } from "@/components/ui/bottom-sheet"
+import { useIsMobile } from "@/hooks/use-mobile"
+
+/*
+ * On phones (< 768px) a Popover opens as a bottom sheet: the same Root/Trigger/Content API is
+ * backed by a Radix Dialog instead, so callers never need to branch. Give PopoverContent a
+ * `title`; it heads the sheet (and is the dialog's accessible name). Desktop ignores it.
+ */
+const SheetMode = React.createContext(false)
 
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
+  const mobile = useIsMobile()
+  return (
+    <SheetMode.Provider value={mobile}>
+      {mobile ? <DialogPrimitive.Root data-slot="popover" {...props} /> : <PopoverPrimitive.Root data-slot="popover" {...props} />}
+    </SheetMode.Provider>
+  )
 }
 
 function PopoverTrigger({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
+  if (React.useContext(SheetMode)) return <DialogPrimitive.Trigger data-slot="popover-trigger" {...props} />
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
@@ -20,8 +35,32 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  title = "Options",
+  children,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & { title?: string }) {
+  if (React.useContext(SheetMode)) {
+    const { onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown, onPointerDownOutside, onInteractOutside } = props
+    return (
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          data-slot="popover-content"
+          aria-describedby={undefined}
+          onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
+          onEscapeKeyDown={onEscapeKeyDown}
+          onPointerDownOutside={onPointerDownOutside}
+          onInteractOutside={onInteractOutside}
+          className={cn("fixed z-50 flex flex-col border bg-popover px-4 pt-3 text-popover-foreground shadow-lg outline-none data-[state=closed]:animate-out data-[state=open]:animate-in", BOTTOM_SHEET)}
+        >
+          <SheetGrabber />
+          <DialogPrimitive.Title className="px-1 pb-3 text-lg font-semibold">{title}</DialogPrimitive.Title>
+          <div className={cn("mx-auto", className)}>{children}</div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    )
+  }
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -33,7 +72,9 @@ function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

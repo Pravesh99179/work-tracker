@@ -77,7 +77,7 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
               <CalendarDays /> {fmtDayLong(day)}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
+          <PopoverContent className="w-auto p-0" align="start" title="Pick a day">
             <Calendar
               mode="single"
               selected={parseDay(day)}

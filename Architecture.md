@@ -41,7 +41,7 @@ src/
     use-now.ts             Minute ticker so "due" states refresh
     use-mobile.ts          Breakpoint hook (768px)
   components/
-    ui/                    shadcn/ui components (generated code, edit freely)
+    ui/                    shadcn/ui components (generated code, edit freely). Dialog, Popover and Sheet are patched to become bottom sheets on phones via bottom-sheet.tsx (useIsMobile, 768px)
     layout/                AppShell (sidebar, header, bottom tab bar), SettingsDialog
     notes/                 NoteComposer, PointsEditor, PocInput, ProjectPicker, NoteCard, ComposerProvider
     calendar/              MonthCalendar with day Sheet

@@ -7,6 +7,7 @@ Every interaction in the app, where it lives, and how it behaves.
 | Interaction | Behaviour |
 |---|---|
 | **Add notes** button (header, every view) | Opens the composer dialog for today. On phones the dialog rises as a bottom sheet. |
+| **Bottom sheets (phones, < 768px)** | Every dialog (composer, Settings), every dropdown/popover (date picker, project colour) and the calendar day panel slide up from the bottom, full width, with a grab handle. **Drag the handle down** to move the sheet with your finger: let go past ~96px, or flick, to close; otherwise it springs back. Tapping the dimmed backdrop, the ✕ or `Escape` also closes. Dropdowns as sheets get a title ("Pick a day", "Project colour"). A sheet opened from inside another (the date picker in the composer) stacks on top and closes on its own. The project-title suggestions stay the browser's native list. |
 | **`N` key** | Opens the composer, unless you are typing in a field or another dialog is open. Tooltip on the button shows the shortcut. |
 | **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
 | **Badges** | Red count on Today = missed workdays; on Reminders = due reminders. On phones, a red dot. |
@@ -125,7 +126,8 @@ Easing tokens: `--ease-spring` `cubic-bezier(.34,1.56,.64,1)` (slight overshoot,
 | KPI and hero numbers | Count up from the previous value, 700ms cubic ease-out |
 | Quarter ring | Lime gradient stroke, offset transition 1s |
 | Stacked bar segments | Width transition, 700ms |
-| Dialogs, sheets, popovers | Radix + tw-animate fade/zoom/slide |
+| Dialogs, sheets, popovers | Radix + tw-animate fade/zoom/slide on desktop; on phones they slide up from the bottom (300ms) |
+| Bottom-sheet drag | Follows the finger; springs back (350ms `--ease-spring`) or slides away (200ms `--ease-out-soft`) and closes |
 | POC tags | Zoom in when added |
 | Day scene | Two JS timelines on `requestAnimationFrame` (`routine` loops all day, `move` runs once per date change; see `buildScene` in `day-scene.tsx`): walk cycle, spring-like hops, calendar page flip around its binding, parallax street at 45% speed. Runs only while on screen; with reduced motion it shows one still frame (sitting on today) |
 

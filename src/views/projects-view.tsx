@@ -48,9 +48,9 @@ export function ProjectsView() {
                   <PopoverTrigger asChild>
                     <button className="mt-1 size-5 shrink-0 rounded-md ring-offset-2 ring-offset-card transition hover:ring-2 hover:ring-ring" style={{ background: p.color }} aria-label="Change colour" />
                   </PopoverTrigger>
-                  <PopoverContent className="grid w-auto grid-cols-5 gap-2 p-3">
+                  <PopoverContent className="grid w-auto grid-cols-5 gap-2 p-3 max-md:gap-3" title="Project colour">
                     {PALETTE.map((c) => (
-                      <button key={c} className={cn("size-7 rounded-lg transition-transform hover:scale-110", c === p.color && "ring-2 ring-ring ring-offset-2 ring-offset-popover")} style={{ background: c }} onClick={() => updateProject(p.id, { color: c })} aria-label={`Colour ${c}`} />
+                      <button key={c} className={cn("size-7 rounded-lg transition-transform hover:scale-110 max-md:size-11 max-md:rounded-xl", c === p.color && "ring-2 ring-ring ring-offset-2 ring-offset-popover")} style={{ background: c }} onClick={() => updateProject(p.id, { color: c })} aria-label={`Colour ${c}`} />
                     ))}
                   </PopoverContent>
                 </Popover>

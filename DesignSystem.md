@@ -115,12 +115,13 @@ App components:
 | `Alerts` | Button | Due reminder rows and missed-day pills |
 | `CountUp` | – | Eased number animation |
 | `PocAvatars` | – | Overlapping initials circles with `+N` |
+| `BottomSheet` (`bottom-sheet.tsx`) | – | `BOTTOM_SHEET` class string (full width, pinned to the bottom, `rounded-t-3xl`, max 92dvh, scrolls inside, safe-area bottom padding, slide up/down) and `SheetGrabber` (40×6px `bg-muted-foreground/30` pill with a drag-to-close gesture). Used by `Dialog` and `Popover` on phones and by `Sheet side="bottom"` |
 | `DayScene` | SVG | Decorative line-art street at the bottom of Today: flip calendars, a character in headphones (sun `--sun` headphone cups, lime header on the calendar he's sitting on), faint parallax buildings in `--muted-foreground`. `aria-hidden` |
 
 ## Layout
 
 - **≥ 768px:** fixed 248px sidebar (tilted lime "W" logo, nav pills with the active one in lime, badges, Settings at the bottom) and content column.
-- **< 768px:** sidebar hidden; bottom tab bar with 6 items (active icon sits in a lime pill), blur backdrop, safe-area padding; dialogs become bottom sheets; calendar shows dots instead of labels.
+- **< 768px:** sidebar hidden; bottom tab bar with 6 items (active icon sits in a lime pill), blur backdrop, safe-area padding; calendar shows dots instead of labels. **Every dialog and dropdown is a bottom sheet** (rule in CLAUDE.md): `DialogContent` switches to the `BOTTOM_SHEET` shape with a grab handle, and `Popover` renders as a Radix Dialog bottom sheet headed by its `title` (same Root/Trigger/Content API, so callers don't branch). Touch targets inside sheets grow (project colour swatches 44px).
 - **Today:** `lg` two columns: composer (left, spans two rows) | hero + This week (right), then notes grid, then the full-bleed `DayScene` strip (168px tall).
 - **Summary:** KPI row (2 → 4 columns), then projects accordion | POCs list.
 - Every grid uses `grid-cols-1` on mobile and `min-w-0` on cards so long text truncates instead of widening the page.
