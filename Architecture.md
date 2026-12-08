@@ -1,6 +1,6 @@
 # Architecture
 
-Work Tracker is a client-only single-page app. There is no server: all data lives in the browser and the app works offline once loaded.
+Work Tracker is a local-first single-page app. All data lives in the browser and the app works offline once loaded. Optional cloud sync through Supabase (free tier) keeps devices in step when the user signs in.
 
 ## Stack
 
@@ -13,6 +13,7 @@ Work Tracker is a client-only single-page app. There is no server: all data live
 | Icons | lucide-react | Matches shadcn |
 | Dates | Native `Date` + `src/lib/dates.ts` | Local-day strings only; no timezone library needed |
 | Toasts | sonner | Undo actions and reminder alerts |
+| Sync (optional) | Supabase (`@supabase/supabase-js`) | Free Postgres + email magic-link auth + realtime; row-level security per user |
 
 ## Folder structure
 
@@ -24,6 +25,7 @@ src/
   lib/
     types.ts               Data model (Project, Note, Reminder, Settings, AppData)
     store.ts               Local-first store: state, persistence, actions
+    sync.ts                Optional Supabase sync: auth, change queue, pull/push, realtime
     insights.ts            Pure derivations: notes by day, missed days, streak, quarter summary, copy text
     dates.ts               Local date helpers, quarter maths (Jan or Apr start)
     colors.ts              Project palette, POC colours, initials
@@ -41,6 +43,8 @@ src/
     calendar/              MonthCalendar with day Sheet
     shared/                Alerts, CountUp, PocAvatars, ProjectDot
   views/                   TodayView, CalendarView, SummaryView, ProjectsView, RemindersView
+supabase/
+  schema.sql               Table, trigger, RLS policy and realtime publication for sync
 ```
 
 ## Data model
@@ -72,13 +76,19 @@ Key decisions:
 - Deletes return the removed item so the UI can offer **Undo** (`restoreNote`, `restoreReminder`).
 - `exportJSON` / `importJSON` provide a backup path between devices.
 
-### Moving to a backend
+## Cloud sync
 
-The store is the only module that touches storage. To sync across devices:
+`src/lib/sync.ts` adds optional sync without changing views or action signatures. It turns on only when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set (see README).
 
-1. Replace `load()` with an initial fetch and `persist()` with per-entity API calls (or a sync library such as Supabase, Firebase, or a REST API).
-2. Keep the action signatures; views do not change.
-3. Notes are already one record per item with `updatedAt`, which suits last-write-wins sync.
+- **Storage.** One table, `records (user_id, kind, id, data jsonb, deleted, updated_at, synced_at)`. `kind` is `project`, `note`, `reminder` or `settings`. Row-level security limits every row to its owner.
+- **Local changes.** The store calls `onLocalChange(prev, next)` after each action. Because the store is immutable, sync finds changed records by object identity and queues them in `localStorage["work-tracker:sync-pending"]` with an edit timestamp. The queue survives reloads and offline periods.
+- **Push.** Debounced upsert of queued records. A deleted record is sent as a tombstone (`deleted: true`) so other devices remove it too.
+- **Pull.** Rows with `synced_at` (server time, set by a trigger) newer than the device's cursor. Runs on sign-in, window focus, reconnect, every 5 minutes, and on realtime events for the user's rows. Remote data is applied with `applyRemote`, which does not re-queue it.
+- **Conflicts.** Per record, last write wins on `updated_at`. A queued local edit newer than the remote row is kept and pushed; otherwise the remote row wins.
+- **First sign-in on a device** queues every local record. Notes keep their own `updatedAt`; projects, reminders and settings get an old timestamp so existing cloud data takes priority.
+- **Auth.** Email magic link with the PKCE flow, so the callback arrives as `?code=` and does not clash with hash routing.
+
+Known limits: two devices that create a project with the same name while offline end up with two projects; client clocks decide conflicts.
 
 ## Routing
 

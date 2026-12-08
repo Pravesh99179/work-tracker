@@ -5,16 +5,18 @@ import type { AppData, ID, Note, Project, Reminder, Settings } from "./types"
 /**
  * A tiny local-first store. All state lives in one object, persisted to
  * localStorage under STORAGE_KEY and shared across tabs via the storage event.
- * Swap `load`/`persist` for an API client to move to a backend (see Architecture.md).
+ * Optional cloud sync (src/lib/sync.ts) listens to local changes and applies remote ones.
  */
 export const STORAGE_KEY = "work-tracker:v1"
+
+export const defaultSettings = (): Settings => ({ quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system" })
 
 const empty = (): AppData => ({
   version: 1,
   projects: {},
   notes: {},
   reminders: {},
-  settings: { quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system" },
+  settings: defaultSettings(),
 })
 
 function load(): AppData {
@@ -39,10 +41,25 @@ function persist() {
   }
 }
 
-function set(next: AppData) {
+/** Called with (prev, next) after every change made in this tab, so cloud sync can queue it. */
+type ChangeListener = (prev: AppData, next: AppData) => void
+const changeListeners = new Set<ChangeListener>()
+export function onLocalChange(l: ChangeListener) {
+  changeListeners.add(l)
+  return () => changeListeners.delete(l)
+}
+
+function set(next: AppData, origin: "local" | "remote" = "local") {
+  const prev = state
   state = next
   persist()
   listeners.forEach((l) => l())
+  if (origin === "local") changeListeners.forEach((l) => l(prev, next))
+}
+
+/** Apply data that came from the server. Not reported to onLocalChange, so it is not pushed back. */
+export function applyRemote(next: AppData) {
+  set(next, "remote")
 }
 
 if (typeof window !== "undefined") {

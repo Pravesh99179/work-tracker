@@ -22,8 +22,23 @@ npm run preview  # serve the production build
 - **Quarter summary**: days and time per project, POCs per project, every point grouped by date, POC league table, Jan–Dec or Apr–Mar (FY) quarters, one-click copy as text.
 - **Projects**: colour, rename, archive, stats.
 - **Backup**: export/import JSON from Settings.
+- **Cloud sync (optional)**: sign in with an email link to sync across devices through a free Supabase project.
 
-Data is stored in the browser's `localStorage`. See [Architecture.md](./Architecture.md) for how to move it to a backend.
+Data is stored in the browser's `localStorage`. Cloud sync is off until you configure it.
+
+## Cloud sync (free, optional)
+
+Sync uses [Supabase](https://supabase.com)'s free tier (Postgres, email sign-in, realtime). The free tier pauses a project after a week with no activity; open the dashboard and click **Restore** to wake it.
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, run [`supabase/schema.sql`](./supabase/schema.sql).
+3. In **Authentication → URL Configuration**, set **Site URL** to where the app runs (for example `http://localhost:5173`) and add any other URLs (your deployed site) under **Redirect URLs**.
+4. Copy `.env.example` to `.env.local` and fill in **Project URL** and the **anon / publishable key** from **Project Settings → API**. Both are safe to ship in the browser; row-level security keeps each user's rows private.
+5. Restart `npm run dev`, open **Settings**, enter your email and open the sign-in link on the same device.
+
+The first sign-in on a device uploads what is already in that browser. Sign in on other devices with the same email and the data merges. When you deploy, set the same two variables in your host's build settings.
+
+The built-in Supabase email sender allows only a few sign-in emails per hour. That is fine for one person; add your own SMTP under **Authentication → Emails** if you hit it.
 
 ## Docs
 

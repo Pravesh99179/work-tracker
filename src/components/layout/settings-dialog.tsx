@@ -1,14 +1,87 @@
-import { useRef } from "react"
-import { Download, Upload } from "lucide-react"
+import { useRef, useState } from "react"
+import { Cloud, CloudOff, Download, LogOut, RefreshCw, Upload } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { today } from "@/lib/dates"
 import { exportJSON, importJSON, updateSettings, useStore } from "@/lib/store"
+import { sendMagicLink, signOut, syncConfigured, syncNow, useSyncStatus } from "@/lib/sync"
 import type { Settings } from "@/lib/types"
+
+function CloudSync() {
+  const status = useSyncStatus()
+  const [email, setEmail] = useState("")
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  if (!status.configured) return null
+
+  if (!status.email) {
+    return (
+      <form
+        className="space-y-2"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setSending(true)
+          try {
+            await sendMagicLink(email.trim())
+            setSent(true)
+          } catch (err) {
+            toast.error((err as Error).message || "Could not send the link")
+          } finally {
+            setSending(false)
+          }
+        }}
+      >
+        <Label htmlFor="sync-email">Sync across devices</Label>
+        {sent ? (
+          <p className="text-sm text-muted-foreground">Check {email} for a sign-in link. Open it on this device.</p>
+        ) : (
+          <div className="flex gap-2">
+            <Input id="sync-email" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full" />
+            <Button type="submit" className="rounded-full" disabled={sending}>
+              <Cloud /> {sending ? "Sending" : "Sign in"}
+            </Button>
+          </div>
+        )}
+      </form>
+    )
+  }
+
+  const detail =
+    status.phase === "syncing"
+      ? "Syncing..."
+      : status.phase === "offline"
+        ? "Offline. Changes will sync when you reconnect."
+        : status.phase === "error"
+          ? `Sync failed: ${status.error}`
+          : status.lastSyncedAt
+            ? `Synced at ${new Date(status.lastSyncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+            : "Signed in"
+
+  return (
+    <div className="space-y-2">
+      <Label>Sync across devices</Label>
+      <div className="flex items-center gap-2 text-sm">
+        {status.phase === "error" || status.phase === "offline" ? <CloudOff className="size-4 text-muted-foreground" /> : <Cloud className="size-4 text-muted-foreground" />}
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium">{status.email}</div>
+          <div className="truncate text-muted-foreground">{detail}</div>
+        </div>
+        <Button size="icon" variant="ghost" className="rounded-full" aria-label="Sync now" onClick={() => void syncNow()} disabled={status.phase === "syncing"}>
+          <RefreshCw className={status.phase === "syncing" ? "animate-spin" : undefined} />
+        </Button>
+        <Button size="icon" variant="ghost" className="rounded-full" aria-label="Sign out" onClick={() => void signOut()}>
+          <LogOut />
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const settings = useStore((s) => s.settings)
@@ -28,7 +101,11 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       <DialogContent className="rounded-3xl sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>Your data is stored in this browser. Export a backup to move it to another device.</DialogDescription>
+          <DialogDescription>
+            {syncConfigured
+              ? "Your data is stored in this browser. Sign in to sync it across devices, or export a backup."
+              : "Your data is stored in this browser. Export a backup to move it to another device."}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
           <div className="space-y-2">
@@ -47,6 +124,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             </ToggleGroup>
           </div>
           <Separator />
+          <CloudSync />
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="flex-1 rounded-full" onClick={download}>
               <Download /> Export backup
