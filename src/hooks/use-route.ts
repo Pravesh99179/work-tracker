@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-export const ROUTES = ["today", "calendar", "summary", "projects", "reminders"] as const
+export const ROUTES = ["today", "calendar", "actions", "summary", "projects", "reminders"] as const
 export type Route = (typeof ROUTES)[number]
 
 const read = (): Route => {
@@ -8,7 +8,7 @@ const read = (): Route => {
   return ROUTES.includes(h) ? h : "today"
 }
 
-/** Hash routing: #today, #calendar, ... so views can be bookmarked without a router dependency. */
+/** Hash routing: #today, #calendar, #actions, ... so views can be bookmarked without a router dependency. */
 export function useRoute() {
   const [route, setRoute] = useState<Route>(read)
   useEffect(() => {

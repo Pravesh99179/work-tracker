@@ -15,6 +15,7 @@ Work Tracker is a local-first single-page app. All data lives in the browser and
 | Dates | Native `Date` + `src/lib/dates.ts` | Local-day strings only; no timezone library needed |
 | Toasts | sonner | Undo actions and reminder alerts |
 | Sync (optional) | Supabase (`@supabase/supabase-js`) | Free Postgres + email magic-link auth + realtime; row-level security per user |
+| AI tidy (optional) | Claude (`claude-opus-5-5`) via a Supabase Edge Function using `@anthropic-ai/sdk` | Rewrites note points and extracts action items; the Anthropic key stays a server secret |
 
 ## Folder structure
 
@@ -27,12 +28,13 @@ src/
     types.ts               Data model (Project, Note, Reminder, Settings, AppData)
     store.ts               Local-first store: state, persistence, actions
     sync.ts                Optional Supabase sync: auth, change queue, pull/push, realtime
+    tidy.ts                Calls the tidy-note Edge Function, applies the rewrite, merges action items, Undo
     insights.ts            Pure derivations: notes by day, missed days, streak, quarter summary, copy text
     dates.ts               Local date helpers, quarter maths (Jan or Apr start)
     colors.ts              Project palette, SLATE fallback, POC colours, initials
     utils.ts               cn() class merge helper
   hooks/
-    use-route.ts           Hash routing (#today, #calendar, #summary, #projects, #reminders)
+    use-route.ts           Hash routing (#today, #calendar, #actions, #summary, #projects, #reminders)
     use-notifier.ts        30-second loop: due reminders + daily nudge -> toast + browser notification
     use-theme.ts           Applies .dark from settings (system / light / dark)
     use-now.ts             Minute ticker so "due" states refresh
@@ -43,18 +45,20 @@ src/
     notes/                 NoteComposer, PointsEditor, PocInput, ProjectPicker, NoteCard, ComposerProvider
     calendar/              MonthCalendar with day Sheet
     shared/                Alerts, CountUp, PocAvatars, ProjectDot, DayScene (animated SVG strip; remembers the last day it showed in localStorage["work-tracker:scene-day"], device-only, not synced)
-  views/                   TodayView, CalendarView, SummaryView, ProjectsView, RemindersView
+  views/                   TodayView, CalendarView, ActionsView, SummaryView, ProjectsView, RemindersView
 supabase/
   schema.sql               Table, trigger, RLS policy and realtime publication for sync
+  functions/tidy-note/     Edge Function (Deno): checks the user is signed in, asks Claude to rewrite points and list action items (structured JSON output)
 ```
 
 ## Data model
 
 ```ts
 Project  { id, name, color, archived, createdAt }
-Note     { id, projectId, date: "YYYY-MM-DD", points: string[], pocs: string[], minutes?: number, createdAt, updatedAt }
+Note     { id, projectId, date: "YYYY-MM-DD", points: string[], rawPoints?: string[], actions?: ActionItem[], pocs: string[], minutes?: number, createdAt, updatedAt }
+ActionItem { id, text, done }
 Reminder { id, text, due: "YYYY-MM-DDTHH:mm", projectId?, done, notified? }
-Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme }
+Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme, autoTidy: boolean }
 AppData  { version: 1, projects, notes, reminders, settings }   // records keyed by id
 ```
 
@@ -93,9 +97,18 @@ Key decisions:
 
 Known limits: two devices that create a project with the same name while offline end up with two projects; client clocks decide conflicts.
 
+## AI tidy (optional)
+
+Turns quick jottings into clear points and finds follow-ups. It needs cloud sync configured and the user signed in, because the call goes through the `tidy-note` Supabase Edge Function. The Anthropic key is a function secret (`supabase secrets set ANTHROPIC_API_KEY=...`), never a `VITE_*` variable.
+
+- **Save first, tidy after.** The composer saves the note as typed, then `tidyNote()` runs in the background when `settings.autoTidy` is on and the points changed. Offline, signed out or on error, the note simply stays as typed.
+- **The function** rejects requests without a signed-in user (the anon key alone is not enough), caps input at 60 points / 12,000 characters, and calls `claude-opus-5-5` at `effort: "low"` with a JSON-schema structured output `{ points: string[], actions: string[] }`. It opts into server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).
+- **Applying the result.** If the note was edited or deleted while Claude worked, the result is dropped. Otherwise `points` is replaced, the typed version is kept in `rawPoints` (cleared when the user edits the points), and `actions` are merged: items with the same text keep their id and done state, finished items are kept, open ones that disappeared are dropped.
+- **Sync.** `rawPoints` and `actions` are part of the note record, so they sync with it. Ticking an action bumps the note's `updatedAt`.
+
 ## Routing
 
-Hash routing (`#today`, `#calendar`, ...) via `useRoute()`. No router dependency, deep links work on static hosting without rewrites.
+Hash routing (`#today`, `#calendar`, `#actions`, ...) via `useRoute()`. No router dependency, deep links work on static hosting without rewrites.
 
 ## Reminders and notifications
 

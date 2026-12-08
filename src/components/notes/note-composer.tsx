@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { fmtDayLong, fmtMinutes, parseDay, today, ymd } from "@/lib/dates"
-import { ensureProject, getState, saveNote } from "@/lib/store"
+import { ensureProject, getState, samePoints, saveNote } from "@/lib/store"
+import { tidyNote } from "@/lib/tidy"
 import type { Note } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PointsEditor } from "./points-editor"
@@ -36,7 +37,9 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
       return
     }
     const projectId = ensureProject(project)
-    saveNote({ projectId, date: day, points: clean, pocs, minutes: showTime ? minutes : undefined }, note?.id)
+    const saved = saveNote({ projectId, date: day, points: clean, pocs, minutes: showTime ? minutes : undefined }, note?.id)
+    // Saved as typed first; Claude's rewrite lands a moment later (only when the points changed).
+    if (getState().settings.autoTidy && !(note && samePoints(note.points, clean))) void tidyNote(saved.id, { auto: true })
     toast.success(note ? "Note updated" : `Added to ${fmtDayLong(day).toLowerCase() === "today" ? "today" : fmtDayLong(day)}`, { description: `${project.trim()} · ${clean.length} point${clean.length > 1 ? "s" : ""}` })
     if (!note) {
       setPoints([""])

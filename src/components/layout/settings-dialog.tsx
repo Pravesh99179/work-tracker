@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { Cloud, CloudOff, Download, LogOut, RefreshCw, Upload } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -122,6 +123,17 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
               <ToggleGroupItem value="0" className="flex-1">January</ToggleGroupItem>
               <ToggleGroupItem value="3" className="flex-1">April (FY)</ToggleGroupItem>
             </ToggleGroup>
+          </div>
+          <div className="flex items-start gap-3">
+            <Checkbox id="auto-tidy" checked={settings.autoTidy} onCheckedChange={(c) => updateSettings({ autoTidy: !!c })} className="mt-0.5 size-5 rounded-md" />
+            <div className="space-y-0.5">
+              <Label htmlFor="auto-tidy">Tidy points with Claude</Label>
+              <p className="text-sm text-muted-foreground">
+                {syncConfigured
+                  ? "After you save, Claude rewrites your points to be clear and lists follow-ups on the Actions tab. Needs sign-in; your original wording is kept."
+                  : "Needs cloud sync set up (see README)."}
+              </p>
+            </div>
           </div>
           <Separator />
           <CloudSync />

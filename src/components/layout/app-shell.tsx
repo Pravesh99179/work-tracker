@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Bell, CalendarDays, FolderKanban, Home, PieChart, Plus, Settings2 } from "lucide-react"
+import { Bell, CalendarDays, FolderKanban, Home, ListTodo, PieChart, Plus, Settings2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { MONTHS, WEEKDAYS } from "@/lib/dates"
@@ -14,12 +14,13 @@ import { SettingsDialog } from "./settings-dialog"
 const NAV: { route: Route; label: string; short: string; icon: typeof Home }[] = [
   { route: "today", label: "Today", short: "Today", icon: Home },
   { route: "calendar", label: "Calendar", short: "Calendar", icon: CalendarDays },
+  { route: "actions", label: "Action items", short: "Actions", icon: ListTodo },
   { route: "summary", label: "Quarter summary", short: "Summary", icon: PieChart },
   { route: "projects", label: "Projects", short: "Projects", icon: FolderKanban },
   { route: "reminders", label: "Reminders", short: "Reminders", icon: Bell },
 ]
 
-const TITLES: Record<Route, string> = { today: "", calendar: "Calendar", summary: "Quarter summary", projects: "Projects", reminders: "Reminders" }
+const TITLES: Record<Route, string> = { today: "", calendar: "Calendar", actions: "Action items", summary: "Quarter summary", projects: "Projects", reminders: "Reminders" }
 
 export function AppShell({ route, children }: { route: Route; children: ReactNode }) {
   const data = useData()

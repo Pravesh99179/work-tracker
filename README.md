@@ -21,6 +21,7 @@ npm run preview  # serve the production build
 - **Reminders**: one-off reminders plus a daily nudge (default 18:00) on workdays with no notes. Browser notifications while the app is open.
 - **Quarter summary**: days and time per project, POCs per project, every point grouped by date, POC league table, Jan–Dec or Apr–Mar (FY) quarters, one-click copy as text.
 - **Projects**: colour, rename, archive, stats.
+- **Tidy with Claude (optional)**: after you save, Claude rewrites your points into clear statements and collects follow-ups on the **Actions** tab. Needs cloud sync and an Anthropic API key on the server.
 - **Backup**: export/import JSON from Settings.
 - **Cloud sync (optional)**: sign in with an email link to sync across devices through a free Supabase project.
 
@@ -39,6 +40,17 @@ Sync uses [Supabase](https://supabase.com)'s free tier (Postgres, email sign-in,
 The first sign-in on a device uploads what is already in that browser. Sign in on other devices with the same email and the data merges. When you deploy, set the same two variables in your host's build settings.
 
 The built-in Supabase email sender allows only a few sign-in emails per hour. That is fine for one person; add your own SMTP under **Authentication → Emails** if you hit it.
+
+## Tidy points with Claude (optional)
+
+Needs cloud sync set up as above. The Anthropic API key is stored as a Supabase function secret, never in `.env.local`, so it is not shipped to the browser.
+
+1. Install the [Supabase CLI](https://supabase.com/docs/guides/cli) and run `supabase link --project-ref <your-project-ref>`.
+2. Create an API key in the [Claude Console](https://platform.claude.com) and run `supabase secrets set ANTHROPIC_API_KEY=<key>`.
+3. Deploy the function: `supabase functions deploy tidy-note`.
+4. Sign in to the app. New notes are tidied after you save; turn this off under **Settings → Tidy points with Claude**.
+
+Each tidy is one small Claude request (`claude-opus-5-5`, low effort), billed to your Anthropic account.
 
 ## Docs
 

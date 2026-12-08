@@ -9,7 +9,7 @@ import type { AppData, ID, Note, Project, Reminder, Settings } from "./types"
  */
 export const STORAGE_KEY = "work-tracker:v1"
 
-export const defaultSettings = (): Settings => ({ quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system" })
+export const defaultSettings = (): Settings => ({ quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system", autoTidy: true })
 
 const empty = (): AppData => ({
   version: 1,
@@ -108,14 +108,32 @@ export function updateProject(id: ID, patch: Partial<Project>) {
 }
 
 /* ---------- notes ---------- */
-export type NoteInput = Pick<Note, "projectId" | "date" | "points" | "pocs" | "minutes">
+export const samePoints = (a: string[], b: string[]) => a.length === b.length && a.every((p, i) => p === b[i])
+
+export type NoteInput =Pick<Note, "projectId" | "date" | "points" | "pocs" | "minutes">
 
 export function saveNote(input: NoteInput, id?: ID): Note {
   const now = Date.now()
   const prev = id ? state.notes[id] : undefined
   const note: Note = { ...input, id: id ?? uid(), createdAt: prev?.createdAt ?? now, updatedAt: now }
+  if (prev?.actions) note.actions = prev.actions
+  // The original wording only stays meaningful while the points are the rewrite it belongs to.
+  if (prev?.rawPoints && samePoints(prev.points, input.points)) note.rawPoints = prev.rawPoints
   set({ ...state, notes: { ...state.notes, [note.id]: note } })
   return note
+}
+/** Change part of a note and bump updatedAt so sync treats it as the newest edit. */
+export function patchNote(id: ID, patch: Partial<Omit<Note, "id" | "createdAt" | "updatedAt">>): Note | undefined {
+  const prev = state.notes[id]
+  if (!prev) return undefined
+  const note: Note = { ...prev, ...patch, updatedAt: Date.now() }
+  set({ ...state, notes: { ...state.notes, [id]: note } })
+  return note
+}
+export function setActionDone(noteId: ID, actionId: ID, done: boolean) {
+  const note = state.notes[noteId]
+  if (!note?.actions) return
+  patchNote(noteId, { actions: note.actions.map((a) => (a.id === actionId ? { ...a, done } : a)) })
 }
 export function deleteNote(id: ID): Note | undefined {
   const { [id]: removed, ...rest } = state.notes

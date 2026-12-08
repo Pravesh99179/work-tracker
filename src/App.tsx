@@ -7,6 +7,7 @@ import { Alerts } from "@/components/shared/alerts"
 import { useNotifier } from "@/hooks/use-notifier"
 import { useRoute } from "@/hooks/use-route"
 import { useThemeClass } from "@/hooks/use-theme"
+import { ActionsView } from "@/views/actions-view"
 import { CalendarView } from "@/views/calendar-view"
 import { ProjectsView } from "@/views/projects-view"
 import { RemindersView } from "@/views/reminders-view"
@@ -23,6 +24,7 @@ function Views() {
       <Alerts />
       {route === "today" && <TodayView />}
       {route === "calendar" && <CalendarView />}
+      {route === "actions" && <ActionsView />}
       {route === "summary" && <SummaryView />}
       {route === "projects" && <ProjectsView />}
       {route === "reminders" && <RemindersView />}

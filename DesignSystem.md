@@ -109,7 +109,8 @@ App components:
 | `PointsEditor` | native inputs | Bullet list editing (see Interactions.md) |
 | `PocInput` | native input | Tag input with colour dots and suggestion chips |
 | `ProjectPicker` | input + datalist | Recent-project chips, "New project" badge |
-| `NoteCard` | Button | Project dot + title, bullets, POC avatars, time, hover actions |
+| `NoteCard` | Button | Project dot + title, bullets, POC avatars, time, hover actions (✨ Tidy, Edit, Delete). A tidied note shows a muted "Tidied by Claude · Show original" line; open action items show as a `bg-primary/25` pill linking to `#actions` |
+| `ActionsView` | Card, Checkbox | One card per project (project dot in the header) with open action items as checkbox rows like Reminders; a collapsible **Done** card; lime `animate-pop` icon tile in the empty state |
 | `MonthCalendar` | Button, Sheet | Project chips per day (desktop) / dots (mobile), day sheet |
 | `Alerts` | Button | Due reminder rows and missed-day pills |
 | `CountUp` | – | Eased number animation |
@@ -119,7 +120,7 @@ App components:
 ## Layout
 
 - **≥ 768px:** fixed 248px sidebar (tilted lime "W" logo, nav pills with the active one in lime, badges, Settings at the bottom) and content column.
-- **< 768px:** sidebar hidden; bottom tab bar with 5 items (active icon sits in a lime pill), blur backdrop, safe-area padding; dialogs become bottom sheets; calendar shows dots instead of labels.
+- **< 768px:** sidebar hidden; bottom tab bar with 6 items (active icon sits in a lime pill), blur backdrop, safe-area padding; dialogs become bottom sheets; calendar shows dots instead of labels.
 - **Today:** `lg` two columns: composer (left, spans two rows) | hero + This week (right), then notes grid, then the full-bleed `DayScene` strip (168px tall).
 - **Summary:** KPI row (2 → 4 columns), then projects accordion | POCs list.
 - Every grid uses `grid-cols-1` on mobile and `min-w-0` on cards so long text truncates instead of widening the page.

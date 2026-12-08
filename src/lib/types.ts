@@ -9,6 +9,13 @@ export interface Project {
   createdAt: number
 }
 
+/** A follow-up pulled out of a note's points, shown on the Actions tab. */
+export interface ActionItem {
+  id: ID
+  text: string
+  done: boolean
+}
+
 /** One note for one project on one day. Time is optional by design. */
 export interface Note {
   id: ID
@@ -16,6 +23,10 @@ export interface Note {
   /** Local calendar day, YYYY-MM-DD. */
   date: string
   points: string[]
+  /** The points exactly as typed, kept when Claude has rewritten `points`, so the rewrite can be undone. */
+  rawPoints?: string[]
+  /** Follow-ups Claude found in the points. */
+  actions?: ActionItem[]
   pocs: string[]
   /** Optional time spent, in minutes. */
   minutes?: number
@@ -41,6 +52,8 @@ export interface Settings {
   /** Daily nudge time, HH:mm, or "" for off. */
   nudgeAt: string
   theme: "system" | "light" | "dark"
+  /** Rewrite points with Claude after saving (needs cloud sign-in). */
+  autoTidy: boolean
 }
 
 export interface AppData {

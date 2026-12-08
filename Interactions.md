@@ -11,7 +11,7 @@ Every interaction in the app, where it lives, and how it behaves.
 | **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
 | **Badges** | Red count on Today = missed workdays; on Reminders = due reminders. On phones, a red dot. |
 | **Toasts** | Bottom centre. Save confirmations, Undo after deletes, reminder alerts with **Done**, the daily nudge with **Add notes**. |
-| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), Export backup (downloads JSON), Import backup. |
+| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Tidy points with Claude** (on by default), Export backup (downloads JSON), Import backup. |
 
 ## Adding notes (primary flow)
 
@@ -26,6 +26,8 @@ Every interaction in the app, where it lives, and how it behaves.
 4. **Date.** The date chip shows "Today". Tap it for a calendar popover; future days are disabled.
 5. **Time (optional).** "Add time (optional)" reveals preset chips: 15m, 30m, 1h, 2h, 4h, 8h. ✕ removes the time.
 6. **Save.** The **Save note** button (or `Ctrl/⌘ + Enter` in a bullet) saves, shows a toast like "Added to today · Payments revamp · 3 points", and clears the points for the next note. Save stays disabled until there is a title and at least one point.
+
+7. **Auto-tidy (when signed in).** Right after saving, Claude rewrites the points into clear, structured statements (keeping every fact, name and number) and lists any follow-ups as action items. The note updates in place a moment later with a toast "Points tidied · 2 action items on the Actions tab" and **Undo**. Editing a note re-tidies it only if the points changed. If you edit the note while Claude is working, your edit wins. Signed out, offline or on error, the note stays exactly as typed (an error toast offers **Retry**).
 
 Saving a note **marks the calendar automatically**: the day shows that project's chip and the week strip and heatmap counts update instantly.
 
@@ -47,6 +49,9 @@ Saving a note **marks the calendar automatically**: the day shows that project's
 ## Note cards
 
 - Hover (desktop) reveals Edit and Delete; on touch screens they are always visible.
+- **✨ Tidy** (when cloud sync is set up) runs Claude on that note on demand, with a loading toast. Useful for older notes or after turning auto-tidy back on.
+- A tidied note shows "Tidied by Claude · **Show original**". Show original swaps in the points as you typed them, with **Keep original** to restore them for good.
+- Open action items show as a lime pill ("2 action items") that opens the Actions tab.
 - **Edit** opens the composer pre-filled; **Update note** saves.
 - **Delete** removes immediately and shows a toast with **Undo**.
 - Cards lift slightly on hover and fade up when they appear.
@@ -59,6 +64,13 @@ Saving a note **marks the calendar automatically**: the day shows that project's
 - **Tap a day** to open the day panel (right-side sheet on desktop, bottom sheet on phones) with that day's notes and **Add notes for this day**.
 - Legend below lists this month's projects.
 - **All notes** below the calendar: search across project names, points and POCs; filter chips by project (tap again to clear).
+
+## Action items
+
+- The **Actions** tab (between Calendar and Summary) lists follow-ups Claude found in your notes, one card per project, newest notes first.
+- Tick the checkbox to mark one done; it moves to the **Done** card (collapsed, **Show N** to expand). Unticking brings it back.
+- The line under each item ("from notes on Mon 7 Dec") opens the source note in the composer.
+- Empty state explains what is missing: cloud sync not set up, not signed in, auto-tidy off, or simply nothing to do yet.
 
 ## Quarter summary
 
@@ -98,7 +110,8 @@ Easing tokens: `--ease-spring` `cubic-bezier(.34,1.56,.64,1)` (slight overshoot,
 | This-week tiles, calendar days | Lift on hover (calendar days also tilt -1°) |
 | Missed-day pills | Lift and tilt -2° on hover |
 | Streak flame, missed-days icon | Wiggle once when shown |
-| Badges, selected time chip | `pop`: scale in from 60% |
+| Badges, selected time chip, Actions empty-state icon | `pop`: scale in from 60% |
+| Action items | `rise` when they appear, line-through when done |
 | Bullet dot in points editor | Grows and turns lime once the point has text |
 | KPI and hero numbers | Count up from the previous value, 700ms cubic ease-out |
 | Quarter ring | Lime gradient stroke, offset transition 1s |
