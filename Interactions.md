@@ -1,0 +1,98 @@
+# Interactions
+
+Every interaction in the app, where it lives, and how it behaves.
+
+## Global
+
+| Interaction | Behaviour |
+|---|---|
+| **Add notes** button (header, every view) | Opens the composer dialog for today. On phones the dialog rises as a bottom sheet. |
+| **`N` key** | Opens the composer, unless you are typing in a field or another dialog is open. Tooltip on the button shows the shortcut. |
+| **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
+| **Badges** | Red count on Today = missed workdays; on Reminders = due reminders. On phones, a red dot. |
+| **Toasts** | Bottom centre. Save confirmations, Undo after deletes, reminder alerts with **Done**, the daily nudge with **Add notes**. |
+| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), Export backup (downloads JSON), Import backup. |
+
+## Adding notes (primary flow)
+
+1. **Project title.** Type a title, or tap one of the recent-project chips under the field. A title that doesn't exist yet shows a "New project" badge and is created on save. A known title shows its colour dot inside the field.
+2. **Points.** A bullet list that behaves like a notes app:
+   - `Enter` adds a new bullet below (ignored on an empty bullet).
+   - `Backspace` on an empty bullet deletes it and moves up.
+   - `↑` / `↓` move between bullets.
+   - Pasting several lines creates one bullet per line, stripping `-`, `*`, `•` and `1.` prefixes.
+   - The bullet dot turns blue once it has text.
+3. **POCs.** Type a name and press `Enter` or `,` to make a tag. `Backspace` in the empty field removes the last tag. Leaving the field adds what you typed. Dashed suggestion chips show people from past notes, most frequent first; tap to add.
+4. **Date.** The date chip shows "Today". Tap it for a calendar popover; future days are disabled.
+5. **Time (optional).** "Add time (optional)" reveals preset chips: 15m, 30m, 1h, 2h, 4h, 8h. ✕ removes the time.
+6. **Save.** The **Save note** button (or `Ctrl/⌘ + Enter` in a bullet) saves, shows a toast like "Added to today · Payments revamp · 3 points", and clears the points for the next note. Save stays disabled until there is a title and at least one point.
+
+Saving a note **marks the calendar automatically**: the day shows that project's chip and the week strip and heatmap counts update instantly.
+
+## Today view
+
+- **Composer card** is the first thing on the page.
+- **Quarter hero**: active days, projects, POCs and streak count up on load; the ring fills to show how much of the quarter has passed, with days left in the middle.
+- **This week**: seven day tiles with project dots. Tap a past day or today to add notes for it.
+- **Coming up**: next three open reminders.
+- **Today's notes** (or Recent notes before you add any today) as cards.
+
+## Missed days and nudges
+
+- The **missed-days banner** appears on every view when a workday in the last 14 days has no notes. It says "You haven't added notes for yesterday" when yesterday is one of them.
+- Tap a day pill to open the composer for that date. Tap ✕ on the pill to mark it as a day off; it stops counting as missed and does not break your streak.
+- The **daily nudge** fires once per workday after the nudge time (default 18:00) if today has no notes: toast + browser notification, both with **Add notes**. Change the time or turn it off in Reminders.
+
+## Note cards
+
+- Hover (desktop) reveals Edit and Delete; on touch screens they are always visible.
+- **Edit** opens the composer pre-filled; **Update note** saves.
+- **Delete** removes immediately and shows a toast with **Undo**.
+- Cards lift slightly on hover and fade up when they appear.
+
+## Calendar view
+
+- Month grid, Monday first. Prev / Today / Next buttons.
+- Each day shows coloured chips with project names (up to three, then "+N more") and logged time if any. On phones, coloured dots.
+- Today has a blue ring. Missed workdays have a dashed red outline and an "Add notes" hint on hover. Future days are dimmed.
+- **Tap a day** to open the day panel (right-side sheet on desktop, bottom sheet on phones) with that day's notes and **Add notes for this day**.
+- Legend below lists this month's projects.
+- **All notes** below the calendar: search across project names, points and POCs; filter chips by project (tap again to clear).
+
+## Quarter summary
+
+- **Quarter stepper** ‹ Q4 2026 › moves between quarters (can't go past the current one).
+- **Jan–Dec / Apr–Mar (FY)** toggle switches how quarters are counted, everywhere in the app.
+- **KPI cards**: projects, active days, POCs, pieces of work (points), with a one-line insight each; numbers count up.
+- **Where your days went**: a stacked bar of active days per project, then an accordion. Opening a project shows its POCs (with how many notes each) and a timeline of every point by date. Several can be open at once.
+- **POCs**: each person, the projects you worked on together and the number of days.
+- **Copy summary** copies a plain-text report (projects with days, time, POCs and every point) for appraisal docs or emails.
+
+## Projects view
+
+- One card per project with a colour strip, Active/Archived badge, last worked date, days this quarter, days all time, logged time, POC avatars.
+- Tap the colour square to pick a new colour from the palette.
+- **Rename** turns the title into an input: `Enter` saves, `Escape` cancels.
+- **Archive** hides the project from recent chips and filters (it reappears if you type its title again). **Add notes** opens the composer with the project filled in.
+
+## Reminders view
+
+- Checkbox marks done (line-through); delete shows **Undo**.
+- Due reminders turn red and also show in the top banner with **Mark done**.
+- New reminder form with quick presets: **Tomorrow 9:00**, **Friday 17:00**, **Before quarter end** (3 days before; fills a suggested text).
+- **Daily nudge** time picker and on/off.
+- **Turn on browser notifications** asks the browser for permission; shows the current state.
+
+## Motion
+
+| Element | Motion |
+|---|---|
+| View change, cards, alerts | `rise`: 8px fade-up, 350ms, ease-out |
+| KPI and hero numbers | Count up from the previous value, 700ms cubic ease-out |
+| Quarter ring | Stroke offset transition, 1s |
+| Stacked bar segments | Width transition, 700ms |
+| Cards, chips, primary buttons | Hover lift 1–2px; buttons press to 97% |
+| Dialogs, sheets, popovers | Radix + tw-animate fade/zoom/slide |
+| POC tags | Zoom in when added |
+
+All motion is disabled when the OS asks for reduced motion.
