@@ -238,6 +238,16 @@ export async function sendMagicLink(email: string) {
   if (error) throw error
 }
 
+/**
+ * Sign in with the one-time code from the same email. The installed iPhone app keeps its own storage
+ * and email links open in Safari, so typing the code is the only way to sign in there.
+ */
+export async function verifyCode(email: string, token: string) {
+  if (!supabase) throw new Error("Cloud sync is not configured")
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" })
+  if (error) throw error
+}
+
 export async function signOut() {
   await supabase?.auth.signOut()
 }

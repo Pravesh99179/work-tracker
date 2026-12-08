@@ -125,6 +125,11 @@ App components:
 - **Summary:** KPI row (2 → 4 columns), then projects accordion | POCs list.
 - Every grid uses `grid-cols-1` on mobile and `min-w-0` on cards so long text truncates instead of widening the page.
 
+## App icon
+
+- **App icon** (`public/apple-touch-icon.png` 180px, `icon-192.png`, `icon-512.png`): the favicon's ink "W" (2.6-unit round stroke) on a **full-bleed** `--lime` square, glyph at ~62% width so it survives maskable-icon safe zones. No rounded corners in the file; iOS and Android apply their own mask. Regenerate them from the favicon design if it changes.
+- **Manifest colours** (`public/manifest.webmanifest`, which cannot read CSS variables): `theme_color` = `--ink` (same as the `theme-color` meta tag), `background_color` = light `--background`. Keep them in step with the tokens.
+
 ## Dark mode
 
 `.dark` on `<html>`, set by `useThemeClass()` from Settings (System / Light / Dark). Surfaces swap cream for ink; lime, sun and project colours stay. The hero is ink in light mode and a warm dark (`#17160E`) in dark mode so it still stands out from the page.

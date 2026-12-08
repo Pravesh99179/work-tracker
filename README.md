@@ -23,7 +23,8 @@ npm run preview  # serve the production build
 - **Projects**: colour, rename, archive, stats.
 - **Tidy with Claude (optional)**: after you save, Claude rewrites your points into clear statements and collects follow-ups on the **Actions** tab. Needs cloud sync and an Anthropic API key on the server.
 - **Backup**: export/import JSON from Settings.
-- **Cloud sync (optional)**: sign in with an email link to sync across devices through a free Supabase project.
+- **Cloud sync (optional)**: sign in with an email link or code to sync across devices through a free Supabase project.
+- **Install on your phone**: add it to your home screen; it opens full-screen and works offline.
 
 Data is stored in the browser's `localStorage`. Cloud sync is off until you configure it.
 
@@ -39,6 +40,8 @@ Sync uses [Supabase](https://supabase.com)'s free tier (Postgres, email sign-in,
 
 The first sign-in on a device uploads what is already in that browser. Sign in on other devices with the same email and the data merges. When you deploy, set the same two variables in your host's build settings.
 
+**Signing in by code.** The app installed on an iPhone home screen keeps its own storage, and email links open in Safari, so there you sign in with the code from the email instead. Supabase's default email only has the link: in **Authentication → Emails → Magic Link**, add the code to the template, for example `<p>Or enter this code: {{ .Token }}</p>`.
+
 The built-in Supabase email sender allows only a few sign-in emails per hour. That is fine for one person; add your own SMTP under **Authentication → Emails** if you hit it.
 
 ## Tidy points with Claude (optional)
@@ -51,6 +54,12 @@ Needs cloud sync set up as above. The Anthropic API key is stored as a Supabase 
 4. Sign in to the app. New notes are tidied after you save; turn this off under **Settings → Tidy points with Claude**.
 
 Each tidy is one small Claude request (`claude-opus-5-5`, low effort), billed to your Anthropic account.
+
+## Install on your iPhone
+
+Deploy the app first (any static host over HTTPS; see Build and deploy in [Architecture.md](./Architecture.md)). Then on the iPhone, open the site in Safari, tap **Share → Add to Home Screen**. It opens full-screen, without the browser bar, and loads offline.
+
+The installed app has its own storage, separate from Safari. To bring your data across, sign in to sync inside the installed app (by code, see above), or use Export/Import backup.
 
 ## Docs
 

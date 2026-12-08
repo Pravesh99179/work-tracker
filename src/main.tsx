@@ -8,6 +8,11 @@ import { startSync } from "./lib/sync"
 
 startSync()
 
+// Offline support for the installed (home screen) app. Dev builds skip it so Vite's hot reload is never cached.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`))
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

@@ -15,13 +15,14 @@ Work Tracker is a local-first single-page app. All data lives in the browser and
 | Dates | Native `Date` + `src/lib/dates.ts` | Local-day strings only; no timezone library needed |
 | Toasts | sonner | Undo actions and reminder alerts |
 | Sync (optional) | Supabase (`@supabase/supabase-js`) | Free Postgres + email magic-link auth + realtime; row-level security per user |
+| Install / offline | Web app manifest + a hand-written service worker (`public/sw.js`), no plugin | "Add to Home Screen" on iPhone and Android; opens offline |
 | AI tidy (optional) | Claude (`claude-opus-5-5`) via a Supabase Edge Function using `@anthropic-ai/sdk` | Rewrites note points and extracts action items; the Anthropic key stays a server secret |
 
 ## Folder structure
 
 ```
 src/
-  main.tsx                 Entry: mono font, global CSS, <App/>
+  main.tsx                 Entry: mono font, global CSS, <App/>, registers the service worker (production only)
   App.tsx                  Providers (tooltip, composer, toaster) + view switch
   index.css                Tailwind import, design tokens (light + dark), keyframes, playful utilities (.marker, .btn-pop, .paper, .lift)
   lib/
@@ -46,6 +47,10 @@ src/
     calendar/              MonthCalendar with day Sheet
     shared/                Alerts, CountUp, PocAvatars, ProjectDot, DayScene (animated SVG strip; remembers the last day it showed in localStorage["work-tracker:scene-day"], device-only, not synced)
   views/                   TodayView, CalendarView, ActionsView, SummaryView, ProjectsView, RemindersView
+public/
+  manifest.webmanifest     Name, start URL (#today), standalone display, icons
+  sw.js                    Service worker: offline app shell, cached build files
+  apple-touch-icon.png     180px home-screen icon for iOS; icon-192/512.png for the manifest (full-bleed lime "W", the OS rounds the corners)
 supabase/
   schema.sql               Table, trigger, RLS policy and realtime publication for sync
   functions/tidy-note/     Edge Function (Deno): checks the user is signed in, asks Claude to rewrite points and list action items (structured JSON output)
@@ -93,7 +98,7 @@ Key decisions:
 - **Pull.** Rows with `synced_at` (server time, set by a trigger) newer than the device's cursor. Runs on sign-in, window focus, reconnect, every 5 minutes, and on realtime events for the user's rows. Remote data is applied with `applyRemote`, which does not re-queue it.
 - **Conflicts.** Per record, last write wins on `updated_at`. A queued local edit newer than the remote row is kept and pushed; otherwise the remote row wins.
 - **First sign-in on a device** queues every local record. Notes keep their own `updatedAt`; projects, reminders and settings get an old timestamp so existing cloud data takes priority.
-- **Auth.** Email magic link with the PKCE flow, so the callback arrives as `?code=` and does not clash with hash routing.
+- **Auth.** Email magic link with the PKCE flow, so the callback arrives as `?code=` and does not clash with hash routing. The same email can carry a one-time code (`{{ .Token }}` in the Supabase template), checked with `verifyCode()` → `auth.verifyOtp({ type: "email" })`. The code is the only way to sign in inside the installed iPhone app, which has its own storage while email links open in Safari.
 
 Known limits: two devices that create a project with the same name while offline end up with two projects; client clocks decide conflicts.
 
@@ -105,6 +110,13 @@ Turns quick jottings into clear points and finds follow-ups. It needs cloud sync
 - **The function** rejects requests without a signed-in user (the anon key alone is not enough), caps input at 60 points / 12,000 characters, and calls `claude-opus-5-5` at `effort: "low"` with a JSON-schema structured output `{ points: string[], actions: string[] }`. It opts into server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).
 - **Applying the result.** If the note was edited or deleted while Claude worked, the result is dropped. Otherwise `points` is replaced, the typed version is kept in `rawPoints` (cleared when the user edits the points), and `actions` are merged: items with the same text keep their id and done state, finished items are kept, open ones that disappeared are dropped.
 - **Sync.** `rawPoints` and `actions` are part of the note record, so they sync with it. Ticking an action bumps the note's `updatedAt`.
+
+## Install and offline (PWA)
+
+- `index.html` links `manifest.webmanifest` and `apple-touch-icon.png` and sets the `apple-mobile-web-app-*` meta tags (status bar style `default`, so content never sits under the status bar).
+- `main.tsx` registers `sw.js` at `BASE_URL` in production builds only; dev never has a service worker.
+- `sw.js` handles same-origin GETs only. Page loads are network first and fall back to the cached shell (`./`), so a deploy is picked up on the next online load. Files under `/assets/` (hashed names) are cache first; other files (icons, manifest) are served from cache and refreshed in the background. Supabase, Edge Functions and the Fontshare font are never cached (the sans falls back to `system-ui` offline). Bump `CACHE` in `sw.js` to drop every old cache.
+- On iOS the installed app's `localStorage` is separate from Safari's; data arrives by signing in to sync or importing a backup.
 
 ## Routing
 
@@ -121,4 +133,4 @@ Browser notifications need permission (Reminders view). They only fire while a t
 
 ## Build and deploy
 
-`npm run build` runs `tsc -b` then `vite build` into `dist/`. Deploy `dist/` to any static host. For GitHub Pages under a sub-path, set `base: "/work-tracker/"` in `vite.config.ts`.
+`npm run build` runs `tsc -b` then `vite build` into `dist/`. Deploy `dist/` to any static host. Installing on a phone and the service worker need HTTPS (or `localhost`). For GitHub Pages under a sub-path, set `base: "/work-tracker/"` in `vite.config.ts`.

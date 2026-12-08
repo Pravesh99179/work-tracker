@@ -11,7 +11,8 @@ Every interaction in the app, where it lives, and how it behaves.
 | **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
 | **Badges** | Red count on Today = missed workdays; on Reminders = due reminders. On phones, a red dot. |
 | **Toasts** | Bottom centre. Save confirmations, Undo after deletes, reminder alerts with **Done**, the daily nudge with **Add notes**. |
-| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Tidy points with Claude** (on by default), Export backup (downloads JSON), Import backup. |
+| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Tidy points with Claude** (on by default), sync sign-in, Export backup (downloads JSON), Import backup. |
+| **Install** | Safari **Share → Add to Home Screen** (or the browser's install prompt on Android/desktop) adds the lime "W" icon. The installed app opens full-screen on Today and loads offline after the first visit. |
 
 ## Adding notes (primary flow)
 
@@ -30,6 +31,14 @@ Every interaction in the app, where it lives, and how it behaves.
 7. **Auto-tidy (when signed in).** Right after saving, Claude rewrites the points into clear, structured statements (keeping every fact, name and number) and lists any follow-ups as action items. The note updates in place a moment later with a toast "Points tidied · 2 action items on the Actions tab" and **Undo**. Editing a note re-tidies it only if the points changed. If you edit the note while Claude is working, your edit wins. Signed out, offline or on error, the note stays exactly as typed (an error toast offers **Retry**).
 
 Saving a note **marks the calendar automatically**: the day shows that project's chip and the week strip and heatmap counts update instantly.
+
+## Sync sign-in
+
+- Enter your email and tap **Sign in**. The form switches to "Check you@… and open the sign-in link on this device, or type the code from the email."
+- **Link:** opening it in the same browser signs you in.
+- **Code:** type it in the code field (numbers only, iOS offers it from Mail via one-time-code autofill) and tap **Verify**. This is the way to sign in inside the installed iPhone app. A wrong or expired code shows an error toast.
+- **Use a different email** goes back to the email field.
+- Signed in: email, sync state, **Sync now** and **Sign out**, as before.
 
 ## Today view
 

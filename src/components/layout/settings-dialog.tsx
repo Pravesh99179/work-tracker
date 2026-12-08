@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { today } from "@/lib/dates"
 import { exportJSON, importJSON, updateSettings, useStore } from "@/lib/store"
-import { sendMagicLink, signOut, syncConfigured, syncNow, useSyncStatus } from "@/lib/sync"
+import { sendMagicLink, signOut, syncConfigured, syncNow, useSyncStatus, verifyCode } from "@/lib/sync"
 import type { Settings } from "@/lib/types"
 
 function CloudSync() {
@@ -18,8 +18,53 @@ function CloudSync() {
   const [email, setEmail] = useState("")
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
+  const [code, setCode] = useState("")
+  const [verifying, setVerifying] = useState(false)
 
   if (!status.configured) return null
+
+  if (!status.email && sent) {
+    return (
+      <form
+        className="space-y-2"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setVerifying(true)
+          try {
+            await verifyCode(email.trim(), code.trim())
+          } catch (err) {
+            toast.error((err as Error).message || "That code didn't work")
+          } finally {
+            setVerifying(false)
+          }
+        }}
+      >
+        <Label htmlFor="sync-code">Sync across devices</Label>
+        <p className="text-sm text-muted-foreground">
+          Check {email} and open the sign-in link on this device, or type the code from the email. (In the app on your home screen, use the code.)
+        </p>
+        <div className="flex gap-2">
+          <Input
+            id="sync-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6,10}"
+            required
+            placeholder="123456"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            className="rounded-full font-mono tracking-[0.2em]"
+          />
+          <Button type="submit" className="rounded-full" disabled={verifying}>
+            {verifying ? "Checking" : "Verify"}
+          </Button>
+        </div>
+        <Button type="button" variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => { setSent(false); setCode("") }}>
+          Use a different email
+        </Button>
+      </form>
+    )
+  }
 
   if (!status.email) {
     return (
@@ -39,16 +84,12 @@ function CloudSync() {
         }}
       >
         <Label htmlFor="sync-email">Sync across devices</Label>
-        {sent ? (
-          <p className="text-sm text-muted-foreground">Check {email} for a sign-in link. Open it on this device.</p>
-        ) : (
-          <div className="flex gap-2">
-            <Input id="sync-email" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full" />
-            <Button type="submit" className="rounded-full" disabled={sending}>
-              <Cloud /> {sending ? "Sending" : "Sign in"}
-            </Button>
-          </div>
-        )}
+        <div className="flex gap-2">
+          <Input id="sync-email" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full" />
+          <Button type="submit" className="rounded-full" disabled={sending}>
+            <Cloud /> {sending ? "Sending" : "Sign in"}
+          </Button>
+        </div>
       </form>
     )
   }
