@@ -1,53 +1,101 @@
 # Design system
 
-The look follows modern Framer SaaS templates: soft grey canvas, white rounded cards, one dark "hero" card with a dotted grid and blue glow, pill-shaped controls, and vivid colour coding for projects. Everything is built on shadcn/ui tokens so components and custom UI share one palette.
+Playful and editorial, after [pleurat.com](https://www.pleurat.com/): deep ink and warm cream surfaces, one signature **lime** highlight, General Sans with IBM Plex Mono labels, pill controls, ruled-paper panels and springy motion. Everything is built on shadcn/ui tokens so components and custom UI share one palette.
 
 ## Principles
 
 1. **Notes first.** The composer is the largest thing on the Today screen and the primary button on every screen.
-2. **Colour means project.** Each project owns one palette colour, used for its dot, calendar chip, bar segment and card strip. The UI chrome itself stays neutral and blue.
-3. **Calm surfaces, one moment of drama.** Cards are white and quiet; only the quarter hero card is dark.
-4. **Same idea at night.** Dark mode keeps the layout and swaps surface values; project colours do not change.
+2. **Lime means "do this / you are here".** Primary buttons, the active nav item, today's tile and the highlighter marker are lime. Nothing else is.
+3. **Colour means project.** Each project owns one palette colour, used for its dot, card top strip, calendar chip and bar segment.
+4. **A little bounce.** Hovered things lift and tilt slightly, pressed buttons sink, new things pop in. Never more than one moving thing per action.
+5. **Same idea at night.** Dark mode swaps cream for ink; lime and project colours do not change.
+
+## Colour rule
+
+Components use **only** the tokens below (Tailwind classes such as `bg-primary`, `text-primary-text`, `text-sun`, or `var(--lime)`) and the project palette in `src/lib/colors.ts`. No raw hex, `rgb()` or Tailwind named colours (`blue-600`, `orange-400` ...) in components. The one exception is `text-white` on top of project/POC palette colours and the red badge. New colour? Add a token to `src/index.css` and this table first.
 
 ## Tokens (`src/index.css`)
 
-All colours are CSS variables in OKLCH, mapped into Tailwind through `@theme inline`.
+### Brand constants (both themes)
+
+| Token | Value | Use |
+|---|---|---|
+| `--lime` | `#C0EB3A` | Signature highlight: primary fills, marker, active nav, today |
+| `--lime-2` | `#E2F79A` | Soft lime: primary hover, ring gradient end |
+| `--lime-deep` | `#1A2200` | Text on lime (`--primary-foreground`) |
+| `--sun` | `#FFB938` | Warm accent: streak flame |
+| `--ink` | `#050711` | Deepest ink: hero card (light), page (dark) |
+| `--cream` | `#EFEDE2` | Text on ink (`--hero-foreground`) |
+
+### Illustration (both themes)
+
+Used only by the `DayScene` character. Everything else in the scene (calendars, street, ground, notes) uses the theme tokens.
+
+| Token | Value | Use |
+|---|---|---|
+| `--skin` | `#E9B48C` | Face, neck, hands |
+| `--hair` | `#4A2F1D` | Hair |
+| `--jacket` | `#6B8F3A` | Jacket (torso and arms) |
+| `--denim` | `#7C95BD` | Jeans |
+
+### Theme tokens
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--background` | `oklch(0.975 0.004 265)` soft grey | `oklch(0.15 0.01 265)` | Page canvas |
-| `--card` | white | `oklch(0.19 0.012 265)` | Cards, sidebar, sheets |
-| `--surface` | `oklch(0.955 0.006 265)` | `oklch(0.19 0.012 265)` | Filled zones inside cards (points editor, marked calendar days) |
-| `--foreground` | `oklch(0.18 0.02 265)` | `oklch(0.96 0.005 265)` | Text |
-| `--muted-foreground` | `oklch(0.5 0.02 265)` | `oklch(0.7 0.015 265)` | Secondary text, labels |
-| `--primary` | `oklch(0.55 0.23 264)` electric blue (#2f5bff) | `oklch(0.68 0.17 264)` | Primary buttons, focus ring, today marker, active nav |
-| `--accent` | `oklch(0.94 0.03 264)` | `oklch(0.28 0.05 264)` | Hover fills, selected chips, active nav background |
-| `--destructive` | `oklch(0.58 0.22 27)` | `oklch(0.7 0.18 25)` | Due reminders, missed-day outlines, badges |
-| `--border` / `--input` | `oklch(0.915 …)` / `oklch(0.9 …)` | `oklch(0.28 …)` / `oklch(0.32 …)` | Hairlines, input borders |
-| `--hero` | `oklch(0.17 0.04 270)` | `oklch(0.12 0.03 270)` | Quarter hero card |
-| `--radius` | `0.875rem` (14px) | | Base radius; cards use `rounded-3xl`, controls `rounded-full` |
+| `--background` | `#F4F1E8` warm cream | `#050711` ink | Page canvas |
+| `--card` / `--popover` | `#FFFDF7` | `#0C0F1E` / `#12162A` | Cards, sidebar, dialogs |
+| `--surface` | `#FBF7E6` paper | `#12162A` | Filled zones (points editor, marked calendar days) |
+| `--foreground` | `#0F1524` | `#EFEDE2` | Text |
+| `--muted-foreground` | `#5F616B` | `#A3A196` | Secondary text, eyebrow labels |
+| `--primary` | `var(--lime)` | `var(--lime)` | Primary buttons, active nav, today, selected chips |
+| `--primary-foreground` | `#1A2200` | `#1A2200` | Text/icons on lime |
+| `--primary-text` | `#4A6B00` | `var(--lime)` | Lime-family colour for **text** (links, today's date, icons). Lime itself is unreadable on cream |
+| `--primary-edge` | `#8FB31F` | `#7D9C14` | The "3D" bottom edge under lime buttons, today ring |
+| `--secondary` / `--muted` | `#ECE8DB` | `#191D31` | Quiet fills |
+| `--accent` | `#EEF8C8` | `#1F2812` | Hover fills, banners |
+| `--accent-foreground` | `#2C3D00` | `var(--lime-2)` | Text on accent |
+| `--destructive` | `#E5484D` | `#FF6B6B` | Due reminders, missed days, badges |
+| `--border` / `--input` | `#E2DDCF` / `#D6D0BF` | `#23273A` / `#31354A` | Hairlines, input borders |
+| `--ring` | `#0F1524` | `var(--lime)` | Focus ring |
+| `--hero` | `var(--ink)` | `#17160E` warm dark | Quarter hero card |
+| `--hero-foreground` | `#EFEDE2` | `#EFEDE2` | Text on hero |
+| `--paper-line` | ink 5% | cream 5% | Ruled lines in `.paper` |
+| `--radius` | `1rem` | | Base radius; cards `rounded-3xl`, controls `rounded-full` |
 
 ### Project palette (`src/lib/colors.ts`)
 
-`#2f5bff` blue · `#16a34a` green · `#f97316` orange · `#eab308` yellow · `#8b5cf6` violet · `#ec4899` pink · `#06b6d4` cyan · `#ef4444` red · `#14b8a6` teal · `#64748b` slate
+`#2f5bff` blue · `#16a34a` green · `#f97316` orange · `#eab308` yellow · `#8b5cf6` violet · `#ec4899` pink · `#06b6d4` cyan · `#ef4444` red · `#14b8a6` teal · `#64748b` slate (`SLATE`, also the fallback for a missing project)
 
 New projects take the first unused colour. POC avatars take a colour from a hash of the name, so a person keeps the same colour everywhere.
 
 ## Typography
 
-- Family: **Geist Variable** (`@fontsource-variable/geist`), fallback `system-ui`.
-- Headings: weight 600, letter-spacing `-0.02em`.
-- Scale: page title `text-2xl`/`sm:text-3xl` · card title `text-lg`–`text-2xl` · body `text-[15px]`–`text-base` · meta `text-xs`/`text-sm` muted.
-- Big figures (hero, KPI cards): `text-3xl`–`text-5xl`, `tabular-nums`, animated with `<CountUp>`.
+- Sans: **General Sans** 400–700 (Fontshare, linked in `index.html`), fallback `system-ui`.
+- Mono: **IBM Plex Mono** 400/500 (`@fontsource/ibm-plex-mono`) for eyebrow labels, dates on cards, hero stat labels, shortcuts.
+- Headings: weight 600, letter-spacing `-0.025em`. Page title `text-3xl`/`sm:text-4xl` with a lime `.marker` stroke.
+- `.eyebrow`: mono, 11px, uppercase, `tracking-[0.12em]`, muted. Used for "This week", "Coming up", "POCs" and the date above the page title.
+- Big figures: `text-2xl`–`text-5xl`, sans, animated with `<CountUp>`.
 - Inputs are 16px on all screens so iOS does not zoom on focus.
+
+## Utility classes (`src/index.css`)
+
+| Class | What it does |
+|---|---|
+| `.marker` | Lime highlighter stroke behind the lower half of a word (35% lime in dark) |
+| `.btn-pop` | Lime button sitting on a 3px `--primary-edge`; lifts on hover, sinks on press. Built into the default `Button` variant |
+| `.paper` | Ruled notebook lines every 40px |
+| `.lift` | Spring hover: up 3px with a ±0.4° tilt (alternating) and a soft shadow |
+| `.eyebrow` | Mono uppercase label |
+| `.hero-glow` | Lime corner glow + fine ruled lines for the hero card |
+| `ease-spring`, `animate-rise`, `animate-pop`, `animate-wiggle` | Motion tokens (see Interactions.md) |
 
 ## Shape, depth, spacing
 
-- Cards: `rounded-3xl border shadow-sm`, hover `-translate-y-0.5 shadow-md`.
-- Buttons and chips: `rounded-full`. Primary buttons carry a soft blue shadow `shadow-primary/25–30`.
-- Inputs: `rounded-xl`, height 44–48px, focus ring `ring-[3px] ring-ring/20`.
+- Cards: `rounded-3xl border shadow-sm`; note cards and hero use `.lift`. Note cards have a 6px project-colour strip on top.
+- Buttons and chips: `rounded-full`. Primary = lime with the `.btn-pop` edge (no glow shadows).
+- Inputs: `rounded-xl`, height 44–48px.
 - Spacing: page padding `px-4 sm:px-8`; grid gaps `gap-3` (lists) and `gap-5` (sections).
-- Touch targets ≥ 44px for primary controls; icon buttons 32–36px with spacing between.
+- Touch targets ≥ 44px for primary controls; icon buttons 32–36px.
 
 ## Components
 
@@ -66,22 +114,24 @@ App components:
 | `Alerts` | Button | Due reminder rows and missed-day pills |
 | `CountUp` | – | Eased number animation |
 | `PocAvatars` | – | Overlapping initials circles with `+N` |
+| `DayScene` | SVG | Decorative line-art street at the bottom of Today: flip calendars, a character in headphones (sun `--sun` headphone cups, lime header on the calendar he's sitting on), faint parallax buildings in `--muted-foreground`. `aria-hidden` |
 
 ## Layout
 
-- **≥ 768px:** fixed 248px sidebar (nav with badges, Settings at the bottom) and content column.
-- **< 768px:** sidebar hidden; bottom tab bar with 5 items, blur backdrop, safe-area padding; dialogs become bottom sheets; calendar shows dots instead of labels.
-- **Today:** `lg` two columns: composer (left, spans two rows) | hero + This week (right), then notes grid.
+- **≥ 768px:** fixed 248px sidebar (tilted lime "W" logo, nav pills with the active one in lime, badges, Settings at the bottom) and content column.
+- **< 768px:** sidebar hidden; bottom tab bar with 5 items (active icon sits in a lime pill), blur backdrop, safe-area padding; dialogs become bottom sheets; calendar shows dots instead of labels.
+- **Today:** `lg` two columns: composer (left, spans two rows) | hero + This week (right), then notes grid, then the full-bleed `DayScene` strip (168px tall).
 - **Summary:** KPI row (2 → 4 columns), then projects accordion | POCs list.
 - Every grid uses `grid-cols-1` on mobile and `min-w-0` on cards so long text truncates instead of widening the page.
 
 ## Dark mode
 
-`.dark` on `<html>`, set by `useThemeClass()` from Settings (System / Light / Dark). Only surface tokens change; the hero stays dark in both modes.
+`.dark` on `<html>`, set by `useThemeClass()` from Settings (System / Light / Dark). Surfaces swap cream for ink; lime, sun and project colours stay. The hero is ink in light mode and a warm dark (`#17160E`) in dark mode so it still stands out from the page.
 
 ## Accessibility
 
 - Radix primitives give focus trapping, Escape to close and ARIA roles for dialogs, sheets, popovers and accordions.
 - Icon-only buttons have `aria-label`. Calendar days have descriptive labels ("Tue, 1 Dec: Payments revamp").
 - Colour is never the only signal: missed days are dashed outlines and the "Add notes" hover text; due reminders say "Due".
-- `prefers-reduced-motion` disables all animation and transitions.
+- Lime is never used for text on light surfaces; `--primary-text` is used instead.
+- `prefers-reduced-motion` disables all animation and transitions, including tilts and wiggles.

@@ -7,6 +7,7 @@ import type { Note } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PocAvatars, ProjectDot } from "@/components/shared/poc-avatars"
 import { useComposer } from "@/components/notes/composer-context"
+import { SLATE } from "@/lib/colors"
 
 export function NoteCard({ note, showDate, className }: { note: Note; showDate?: boolean; className?: string }) {
   const project = useStore((s) => s.projects[note.projectId])
@@ -16,11 +17,12 @@ export function NoteCard({ note, showDate, className }: { note: Note; showDate?:
     if (removed) toast("Note deleted", { action: { label: "Undo", onClick: () => restoreNote(removed) } })
   }
   return (
-    <article className={cn("group animate-rise rounded-2xl border bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md", className)}>
+    <article className={cn("group lift relative animate-rise overflow-hidden rounded-3xl border bg-card p-5 pt-6 shadow-sm", className)}>
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5" style={{ background: project?.color ?? SLATE }} />
       <header className="flex items-center gap-2">
-        <ProjectDot color={project?.color ?? "#64748b"} />
+        <ProjectDot color={project?.color ?? SLATE} />
         <h3 className="flex-1 truncate font-semibold">{project?.name ?? "Untitled project"}</h3>
-        {showDate && <span className="text-xs text-muted-foreground">{fmtDayLong(note.date)}</span>}
+        {showDate && <span className="font-mono text-[11px] text-muted-foreground uppercase">{fmtDayLong(note.date)}</span>}
         <div className="flex opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
           <Button variant="ghost" size="icon-sm" aria-label="Edit note" onClick={() => open({ note })}>
             <Pencil />

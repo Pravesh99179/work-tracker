@@ -57,13 +57,13 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
     >
       <ProjectPicker value={project} onChange={setProject} autoFocus={autoFocus} />
 
-      <div className="rounded-xl border bg-surface/60 py-1.5">
+      <div className="paper rounded-2xl border bg-surface py-1.5">
         <PointsEditor value={points} onChange={setPoints} onSubmit={submit} />
       </div>
       <p className="-mt-3 px-1 text-xs text-muted-foreground">Enter adds the next point. Pasting a list makes one point per line.</p>
 
       <div>
-        <div className="mb-1.5 text-sm font-medium text-muted-foreground">POCs</div>
+        <div className="eyebrow mb-2">POCs</div>
         <PocInput value={pocs} onChange={setPocs} />
       </div>
 
@@ -93,7 +93,7 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
         ) : (
           <div className="flex animate-in flex-wrap items-center gap-1.5 fade-in slide-in-from-left-2">
             {TIME_PRESETS.map((m) => (
-              <button key={m} type="button" onClick={() => setMinutes(m)} className={cn("h-8 rounded-full border px-3 text-sm transition-colors hover:bg-accent", minutes === m && "border-primary bg-primary text-primary-foreground hover:bg-primary")}>
+              <button key={m} type="button" onClick={() => setMinutes(m)} className={cn("h-8 rounded-full border px-3 text-sm transition-colors hover:bg-accent", minutes === m && "animate-pop border-primary-edge bg-primary font-semibold text-primary-foreground hover:bg-primary")}>
                 {fmtMinutes(m)}
               </button>
             ))}
@@ -105,8 +105,8 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t pt-4">
-        <span className="hidden text-xs text-muted-foreground sm:block">Ctrl/⌘ + Enter to save</span>
-        <Button type="submit" size="lg" className="ml-auto rounded-full px-6 shadow-lg shadow-primary/25 transition-transform active:scale-[.97]" disabled={!canSave}>
+        <span className="hidden font-mono text-[11px] text-muted-foreground sm:block">Ctrl/⌘ + Enter to save</span>
+        <Button type="submit" size="lg" className="ml-auto px-6" disabled={!canSave}>
           <Plus /> {note ? "Update note" : "Save note"}
         </Button>
       </div>

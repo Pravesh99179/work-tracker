@@ -31,13 +31,13 @@ export function Alerts() {
         </div>
       ))}
       {missed.length > 0 && (
-        <div className="flex animate-rise flex-wrap items-center gap-3 rounded-2xl border border-primary/25 bg-accent/50 px-4 py-3">
-          <CalendarX2 className="size-5 text-primary" />
+        <div className="flex animate-rise flex-wrap items-center gap-3 rounded-2xl border border-primary-edge/40 bg-accent/70 px-4 py-3">
+          <CalendarX2 className="size-5 animate-wiggle text-primary-text" />
           <div className="min-w-48 flex-1 font-medium">{missed.includes(yesterday) ? "You haven't added notes for yesterday." : "A few workdays have no notes."} Add them while you remember.</div>
           <div className="flex flex-wrap gap-1.5">
             {missed.slice(0, 5).map((d) => (
-              <span key={d} className="inline-flex items-center rounded-full border bg-card text-sm shadow-xs">
-                <button className="h-8 rounded-l-full pr-1 pl-3 hover:text-primary" onClick={() => open({ date: d })}>
+              <span key={d} className="inline-flex items-center rounded-full border bg-card text-sm shadow-xs transition-transform duration-300 ease-spring hover:-translate-y-0.5 hover:-rotate-2">
+                <button className="h-8 rounded-l-full pr-1 pl-3 hover:text-primary-text" onClick={() => open({ date: d })}>
                   {fmtDayLong(d)}
                 </button>
                 <button className="grid h-8 w-7 place-items-center rounded-r-full text-muted-foreground hover:text-foreground" title="Day off" aria-label={`Mark ${fmtDayLong(d)} as a day off`} onClick={() => markDayOff(d)}>
@@ -50,8 +50,8 @@ export function Alerts() {
         </div>
       )}
       {!hasAny && (
-        <div className="flex animate-rise flex-wrap items-center gap-3 rounded-2xl border border-primary/25 bg-accent/50 px-4 py-3">
-          <div className="flex-1 font-medium">Welcome. Add today's notes to start. From then on, days you skip will show up here.</div>
+        <div className="flex animate-rise flex-wrap items-center gap-3 rounded-2xl border border-primary-edge/40 bg-accent/70 px-4 py-3">
+          <div className="flex-1 font-medium">👋 Welcome. Add today's notes to start. From then on, days you skip will show up here.</div>
           <Button size="sm" className="rounded-full" onClick={() => open({ date: today() })}>
             Add today's notes
           </Button>

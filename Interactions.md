@@ -21,7 +21,7 @@ Every interaction in the app, where it lives, and how it behaves.
    - `Backspace` on an empty bullet deletes it and moves up.
    - `↑` / `↓` move between bullets.
    - Pasting several lines creates one bullet per line, stripping `-`, `*`, `•` and `1.` prefixes.
-   - The bullet dot turns blue once it has text.
+   - The bullet dot grows and turns lime once it has text.
 3. **POCs.** Type a name and press `Enter` or `,` to make a tag. `Backspace` in the empty field removes the last tag. Leaving the field adds what you typed. Dashed suggestion chips show people from past notes, most frequent first; tap to add.
 4. **Date.** The date chip shows "Today". Tap it for a calendar popover; future days are disabled.
 5. **Time (optional).** "Add time (optional)" reveals preset chips: 15m, 30m, 1h, 2h, 4h, 8h. ✕ removes the time.
@@ -36,6 +36,7 @@ Saving a note **marks the calendar automatically**: the day shows that project's
 - **This week**: seven day tiles with project dots. Tap a past day or today to add notes for it.
 - **Coming up**: next three open reminders.
 - **Today's notes** (or Recent notes before you add any today) as cards.
+- **Day scene** (bottom of the page, decorative): a character in headphones sits on **today's** calendar listening to music (head nods, eyes closed, notes float up). All day he loops: hop down, stroll, stretch, walk back, sit and listen again. Calendars ahead show a "?" cover. **Only when the real date changes** does he walk to the next calendar, reach up and flip its cover to reveal the new date, then sit on it; the street pans with him and the lime header moves to the new day. This happens at midnight if the app is open, or once on the first visit of a new day (the scene opens on yesterday's calendar and flips to today; the last day shown is kept in `localStorage["work-tracker:scene-day"]`). The sun crosses the sky from 06:00 to 18:00 and the moon and stars come out at night, following the real clock.
 
 ## Missed days and nudges
 
@@ -54,7 +55,7 @@ Saving a note **marks the calendar automatically**: the day shows that project's
 
 - Month grid, Monday first. Prev / Today / Next buttons.
 - Each day shows coloured chips with project names (up to three, then "+N more") and logged time if any. On phones, coloured dots.
-- Today has a blue ring. Missed workdays have a dashed red outline and an "Add notes" hint on hover. Future days are dimmed.
+- Today has a lime-edge ring and its date sits in a lime circle. Missed workdays have a dashed red outline and an "Add notes" hint on hover. Future days are dimmed.
 - **Tap a day** to open the day panel (right-side sheet on desktop, bottom sheet on phones) with that day's notes and **Add notes for this day**.
 - Legend below lists this month's projects.
 - **All notes** below the calendar: search across project names, points and POCs; filter chips by project (tap again to clear).
@@ -85,14 +86,25 @@ Saving a note **marks the calendar automatically**: the day shows that project's
 
 ## Motion
 
+Easing tokens: `--ease-spring` `cubic-bezier(.34,1.56,.64,1)` (slight overshoot, the "playful" feel) and `--ease-out-soft` `cubic-bezier(.22,1,.36,1)`.
+
 | Element | Motion |
 |---|---|
-| View change, cards, alerts | `rise`: 8px fade-up, 350ms, ease-out |
+| View change, cards, alerts | `rise`: 12px fade-up from 98% scale, 450ms, spring |
+| Primary (lime) buttons | `.btn-pop`: lift 2px on hover with a taller edge, sink 2px on press |
+| Note cards, hero | `.lift`: up 3px and tilt ±0.4° (alternating cards) on hover |
+| Sidebar nav | Hovered item slides right 4px; active item is a lime pill |
+| Logo | Wiggles on hover |
+| This-week tiles, calendar days | Lift on hover (calendar days also tilt -1°) |
+| Missed-day pills | Lift and tilt -2° on hover |
+| Streak flame, missed-days icon | Wiggle once when shown |
+| Badges, selected time chip | `pop`: scale in from 60% |
+| Bullet dot in points editor | Grows and turns lime once the point has text |
 | KPI and hero numbers | Count up from the previous value, 700ms cubic ease-out |
-| Quarter ring | Stroke offset transition, 1s |
+| Quarter ring | Lime gradient stroke, offset transition 1s |
 | Stacked bar segments | Width transition, 700ms |
-| Cards, chips, primary buttons | Hover lift 1–2px; buttons press to 97% |
 | Dialogs, sheets, popovers | Radix + tw-animate fade/zoom/slide |
 | POC tags | Zoom in when added |
+| Day scene | Two JS timelines on `requestAnimationFrame` (`routine` loops all day, `move` runs once per date change; see `buildScene` in `day-scene.tsx`): walk cycle, spring-like hops, calendar page flip around its binding, parallax street at 45% speed. Runs only while on screen; with reduced motion it shows one still frame (sitting on today) |
 
-All motion is disabled when the OS asks for reduced motion.
+All motion is disabled when the OS asks for reduced motion (the day scene checks `prefers-reduced-motion` itself, because it is driven by JavaScript rather than CSS).

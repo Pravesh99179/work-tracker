@@ -4,8 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "General Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -19,6 +19,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-primary-edge: var(--primary-edge);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -31,70 +33,142 @@
   --color-ring: var(--ring);
   --color-surface: var(--surface);
   --color-hero: var(--hero);
-  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --color-hero-foreground: var(--hero-foreground);
+  --color-lime: var(--lime);
+  --color-lime-2: var(--lime-2);
+  --color-sun: var(--sun);
+  --color-ink: var(--ink);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.45s var(--ease-spring) both;
+  --animate-wiggle: wiggle 0.5s var(--ease-spring);
+  --animate-pop: pop 0.35s var(--ease-spring) both;
   @keyframes rise {
-    from { opacity: 0; transform: translateY(8px); }
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
     to { opacity: 1; transform: none; }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-8deg); }
+    50% { transform: rotate(6deg); }
+    75% { transform: rotate(-3deg); }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
   }
 }
 
-/* Design tokens: see DesignSystem.md */
+/* Design tokens: see DesignSystem.md. Use these, never raw colour values in components. */
 :root {
-  --radius: 0.875rem;
-  --background: oklch(0.975 0.004 265);
-  --surface: oklch(0.955 0.006 265);
-  --foreground: oklch(0.18 0.02 265);
-  --card: oklch(1 0 0);
+  --radius: 1rem;
+
+  /* Brand constants (same in both themes) */
+  --lime: #c0eb3a;        /* signature highlight */
+  --lime-2: #e2f79a;      /* soft lime tint */
+  --lime-deep: #1a2200;   /* text on lime */
+  --sun: #ffb938;         /* warm accent: streak flame, stickers */
+  --ink: #050711;         /* deepest ink */
+  --cream: #efede2;       /* text on ink */
+
+  /* Illustration (DayScene character, same in both themes) */
+  --skin: #e9b48c;
+  --hair: #4a2f1d;
+  --jacket: #6b8f3a;
+  --denim: #7c95bd;
+
+  --background: #f4f1e8;
+  --surface: #fbf7e6;
+  --foreground: #0f1524;
+  --card: #fffdf7;
   --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
+  --popover: #fffdf7;
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.55 0.23 264);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.008 265);
+  --primary: var(--lime);
+  --primary-foreground: var(--lime-deep);
+  --primary-text: #4a6b00;   /* lime family, readable as text on cream */
+  --primary-edge: #8fb31f;   /* bottom edge of lime buttons */
+  --secondary: #ece8db;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.955 0.008 265);
-  --muted-foreground: oklch(0.5 0.02 265);
-  --accent: oklch(0.94 0.03 264);
-  --accent-foreground: oklch(0.35 0.15 264);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.915 0.008 265);
-  --input: oklch(0.9 0.01 265);
-  --ring: oklch(0.55 0.23 264);
-  --hero: oklch(0.17 0.04 270);
+  --muted: #ece8db;
+  --muted-foreground: #5f616b;
+  --accent: #eef8c8;
+  --accent-foreground: #2c3d00;
+  --destructive: #e5484d;
+  --border: #e2ddcf;
+  --input: #d6d0bf;
+  --ring: #0f1524;
+  --hero: var(--ink);
+  --hero-foreground: var(--cream);
+  --paper-line: rgb(22 20 14 / 0.05);
 }
 
 .dark {
-  --background: oklch(0.15 0.01 265);
-  --surface: oklch(0.19 0.012 265);
-  --foreground: oklch(0.96 0.005 265);
-  --card: oklch(0.19 0.012 265);
-  --popover: oklch(0.21 0.012 265);
-  --primary: oklch(0.68 0.17 264);
-  --primary-foreground: oklch(0.15 0.02 265);
-  --secondary: oklch(0.24 0.012 265);
-  --muted: oklch(0.24 0.012 265);
-  --muted-foreground: oklch(0.7 0.015 265);
-  --accent: oklch(0.28 0.05 264);
-  --accent-foreground: oklch(0.88 0.06 264);
-  --destructive: oklch(0.7 0.18 25);
-  --border: oklch(0.28 0.012 265);
-  --input: oklch(0.32 0.012 265);
-  --ring: oklch(0.68 0.17 264);
-  --hero: oklch(0.12 0.03 270);
+  --background: #050711;
+  --surface: #12162a;
+  --foreground: #efede2;
+  --card: #0c0f1e;
+  --popover: #12162a;
+  --primary-text: var(--lime);
+  --primary-edge: #7d9c14;
+  --secondary: #191d31;
+  --muted: #191d31;
+  --muted-foreground: #a3a196;
+  --accent: #1f2812;
+  --accent-foreground: var(--lime-2);
+  --destructive: #ff6b6b;
+  --border: #23273a;
+  --input: #31354a;
+  --ring: var(--lime);
+  --hero: #17160e;
+  --paper-line: rgb(241 238 230 / 0.05);
 }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-background text-foreground antialiased; font-feature-settings: "ss01"; }
-  h1, h2, h3 { letter-spacing: -0.02em; }
+  body { @apply bg-background text-foreground antialiased; }
+  h1, h2, h3 { letter-spacing: -0.025em; }
+  ::selection { background: var(--lime); color: var(--lime-deep); }
 }
 
-.dot-grid {
+@layer components {
+  /* Mono eyebrow label: "Q4 2026", "This week" */
+  .eyebrow { @apply font-mono text-[11px] font-medium tracking-[0.12em] uppercase text-muted-foreground; }
+
+  /* Hand-drawn highlighter stroke behind a word */
+  .marker {
+    background: linear-gradient(transparent 58%, var(--lime) 58%, var(--lime) 92%, transparent 92%);
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+  }
+  .dark .marker { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--lime) 35%, transparent) 58%, color-mix(in srgb, var(--lime) 35%, transparent) 92%, transparent 92%); }
+
+  /* Tactile lime button: sits on a darker edge, presses down on click */
+  .btn-pop {
+    box-shadow: 0 3px 0 0 var(--primary-edge);
+    transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring), background-color 0.2s;
+  }
+  .btn-pop:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 0 var(--primary-edge); }
+  .btn-pop:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 0 var(--primary-edge); }
+
+  /* Ruled notebook paper */
+  .paper {
+    background-image: repeating-linear-gradient(0deg, var(--paper-line) 0 1px, transparent 1px 40px);
+    background-position: 0 -1px;
+  }
+
+  /* Playful lift for cards on hover */
+  .lift { transition: transform 0.35s var(--ease-spring), box-shadow 0.35s var(--ease-spring); }
+  .lift:hover { transform: translateY(-3px) rotate(-0.4deg); box-shadow: 0 12px 28px -12px rgb(15 21 36 / 0.25); }
+  .lift:nth-child(even):hover { transform: translateY(-3px) rotate(0.4deg); }
+}
+
+/* Hero: ink panel with ruled lines and a lime glow */
+.hero-glow {
   background-image:
-    radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.23 264 / 0.55), transparent 55%),
-    radial-gradient(oklch(0.75 0.12 264 / 0.35) 1px, transparent 1.6px);
-  background-size: auto, 20px 20px;
+    radial-gradient(90% 80% at 100% 0%, color-mix(in srgb, var(--lime) 28%, transparent), transparent 60%),
+    repeating-linear-gradient(0deg, rgb(241 238 230 / 0.05) 0 1px, transparent 1px 4px);
 }
 
 @media (prefers-reduced-motion: reduce) {

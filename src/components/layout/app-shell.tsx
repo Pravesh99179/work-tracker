@@ -50,17 +50,19 @@ export function AppShell({ route, children }: { route: Route; children: ReactNod
     <div className="min-h-dvh md:grid md:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-1 border-r bg-card px-3 py-6 md:flex">
         <div className="flex items-center gap-2.5 px-3 pb-6 text-lg font-semibold">
-          <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-500 text-sm text-white shadow-md shadow-blue-600/30">W</span>
-          Work tracker
+          <span className="grid size-9 -rotate-6 place-items-center rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-[0_3px_0_0_var(--primary-edge)] transition-transform hover:animate-wiggle">W</span>
+          <span>
+            Work <span className="marker">tracker</span>
+          </span>
         </div>
         {NAV.map(({ route: r, label, icon: Icon }) => (
-          <a key={r} href={`#${r}`} className={cn("flex h-11 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground", route === r && "bg-accent text-accent-foreground")}>
+          <a key={r} href={`#${r}`} className={cn("flex h-11 items-center gap-3 rounded-full px-4 font-medium text-muted-foreground transition-all duration-300 ease-spring hover:translate-x-1 hover:bg-accent/60 hover:text-foreground", route === r && "bg-primary font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--primary-edge)] hover:translate-x-0 hover:bg-primary hover:text-primary-foreground")}>
             <Icon className="size-[18px]" />
             {label}
-            {badge(r) > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white">{badge(r)}</span>}
+            {badge(r) > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center animate-pop rounded-full bg-destructive px-1.5 font-mono text-[11px] font-semibold text-white">{badge(r)}</span>}
           </a>
         ))}
-        <button onClick={() => setSettings(true)} className="mt-auto flex h-11 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground">
+        <button onClick={() => setSettings(true)} className="mt-auto flex h-11 items-center gap-3 rounded-full px-4 font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground">
           <Settings2 className="size-[18px]" /> Settings
         </button>
       </aside>
@@ -68,17 +70,19 @@ export function AppShell({ route, children }: { route: Route; children: ReactNod
       <div className="min-w-0">
         <header className="flex flex-wrap items-center gap-4 px-4 pt-6 pb-4 sm:px-8 sm:pt-8">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-semibold sm:text-3xl">{TITLES[route] || greeting}</h1>
-            <p className="text-sm text-muted-foreground">
-              {WEEKDAYS[now.getDay()]}, {now.getDate()} {MONTHS[now.getMonth()]} {now.getFullYear()}
+            <p className="eyebrow mb-1.5">
+              {WEEKDAYS[now.getDay()]} · {now.getDate()} {MONTHS[now.getMonth()]} {now.getFullYear()}
             </p>
+            <h1 className="text-3xl font-semibold sm:text-4xl">
+              <span className="marker">{TITLES[route] || greeting}</span>
+            </h1>
           </div>
           <Button variant="ghost" size="icon" className="rounded-full md:hidden" aria-label="Settings" onClick={() => setSettings(true)}>
             <Settings2 />
           </Button>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="lg" className="rounded-full px-5 shadow-lg shadow-primary/30 transition-transform hover:-translate-y-0.5 active:scale-[.97]" onClick={() => open()}>
+              <Button size="lg" className="px-5" onClick={() => open()}>
                 <Plus /> <span className="max-sm:hidden">Add notes</span>
               </Button>
             </TooltipTrigger>
@@ -94,8 +98,10 @@ export function AppShell({ route, children }: { route: Route; children: ReactNod
 
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-card/90 px-1 pt-1 pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden">
         {NAV.map(({ route: r, short, icon: Icon }) => (
-          <a key={r} href={`#${r}`} className={cn("relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-muted-foreground transition-colors", route === r && "text-primary")}>
-            <Icon className={cn("size-5 transition-transform", route === r && "-translate-y-0.5")} />
+          <a key={r} href={`#${r}`} className={cn("relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-muted-foreground transition-colors", route === r && "font-semibold text-foreground")}>
+            <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-all duration-300 ease-spring", route === r && "-translate-y-0.5 bg-primary text-primary-foreground")}>
+              <Icon className="size-5" />
+            </span>
             {short}
             {badge(r) > 0 && <span className="absolute top-1.5 left-[calc(50%+6px)] size-2 rounded-full bg-destructive" />}
           </a>

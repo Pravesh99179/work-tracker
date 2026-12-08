@@ -9,6 +9,7 @@ Work Tracker is a local-first single-page app. All data lives in the browser and
 | UI | React 19 + TypeScript | Typed components, `useSyncExternalStore` for a dependency-free store |
 | Build | Vite | Fast dev server, simple static output for any host (GitHub Pages, Vercel, Netlify) |
 | Styling | Tailwind CSS v4 (`@tailwindcss/vite`) | Tokens as CSS variables, utility classes, no config file |
+| Fonts | General Sans (Fontshare CDN link in `index.html`) + IBM Plex Mono (`@fontsource/ibm-plex-mono`, bundled) | Playful editorial look; the sans falls back to `system-ui` offline |
 | Components | shadcn/ui (new-york style, Radix primitives) | Accessible dialogs, sheets, popovers, accordions, toggles; code lives in the repo |
 | Icons | lucide-react | Matches shadcn |
 | Dates | Native `Date` + `src/lib/dates.ts` | Local-day strings only; no timezone library needed |
@@ -19,16 +20,16 @@ Work Tracker is a local-first single-page app. All data lives in the browser and
 
 ```
 src/
-  main.tsx                 Entry: fonts, global CSS, <App/>
+  main.tsx                 Entry: mono font, global CSS, <App/>
   App.tsx                  Providers (tooltip, composer, toaster) + view switch
-  index.css                Tailwind import, design tokens (light + dark), keyframes
+  index.css                Tailwind import, design tokens (light + dark), keyframes, playful utilities (.marker, .btn-pop, .paper, .lift)
   lib/
     types.ts               Data model (Project, Note, Reminder, Settings, AppData)
     store.ts               Local-first store: state, persistence, actions
     sync.ts                Optional Supabase sync: auth, change queue, pull/push, realtime
     insights.ts            Pure derivations: notes by day, missed days, streak, quarter summary, copy text
     dates.ts               Local date helpers, quarter maths (Jan or Apr start)
-    colors.ts              Project palette, POC colours, initials
+    colors.ts              Project palette, SLATE fallback, POC colours, initials
     utils.ts               cn() class merge helper
   hooks/
     use-route.ts           Hash routing (#today, #calendar, #summary, #projects, #reminders)
@@ -41,7 +42,7 @@ src/
     layout/                AppShell (sidebar, header, bottom tab bar), SettingsDialog
     notes/                 NoteComposer, PointsEditor, PocInput, ProjectPicker, NoteCard, ComposerProvider
     calendar/              MonthCalendar with day Sheet
-    shared/                Alerts, CountUp, PocAvatars, ProjectDot
+    shared/                Alerts, CountUp, PocAvatars, ProjectDot, DayScene (animated SVG strip; remembers the last day it showed in localStorage["work-tracker:scene-day"], device-only, not synced)
   views/                   TodayView, CalendarView, SummaryView, ProjectsView, RemindersView
 supabase/
   schema.sql               Table, trigger, RLS policy and realtime publication for sync
@@ -79,6 +80,8 @@ Key decisions:
 ## Cloud sync
 
 `src/lib/sync.ts` adds optional sync without changing views or action signatures. It turns on only when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set (see README).
+
+**Keys.** Real values live only in `.env.local`, which `.gitignore` excludes (`.env`, `.env.*`, `*.local`). Only `.env.example` with empty values is committed. Vite inlines `VITE_*` values into the built bundle, so only the public anon/publishable key may go there, never the service-role key; `dist/` is git-ignored as well.
 
 - **Storage.** One table, `records (user_id, kind, id, data jsonb, deleted, updated_at, synced_at)`. `kind` is `project`, `note`, `reminder` or `settings`. Row-level security limits every row to its owner.
 - **Local changes.** The store calls `onLocalChange(prev, next)` after each action. Because the store is immutable, sync finds changed records by object identity and queues them in `localStorage["work-tracker:sync-pending"]` with an edit timestamp. The queue survives reloads and offline periods.

@@ -24,7 +24,7 @@ export function PointsEditor({ value, onChange, onSubmit, autoFocus }: { value: 
     <ul className="space-y-1">
       {items.map((p, i) => (
         <li key={i} className="group flex items-center gap-2 rounded-lg px-2 transition-colors focus-within:bg-accent/60">
-          <span className={cn("size-1.5 shrink-0 rounded-full bg-muted-foreground/50 transition-colors", p && "bg-primary")} />
+          <span className={cn("size-2 shrink-0 rounded-full bg-muted-foreground/40 transition-all duration-300 ease-spring", p && "scale-125 bg-primary ring-2 ring-primary-edge/40")} />
           <input
             ref={(el) => {
               refs.current[i] = el

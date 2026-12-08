@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { SLATE } from "@/lib/colors"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -79,16 +80,16 @@ export function MonthCalendar() {
               onClick={() => setSelected(k)}
               className={cn(
                 "group relative flex min-h-16 flex-col items-stretch gap-1 rounded-xl border border-transparent p-1.5 text-left transition-all sm:min-h-24 sm:p-2",
-                "hover:-translate-y-0.5 hover:border-border hover:bg-accent/40 hover:shadow-sm disabled:pointer-events-none",
+                "duration-300 ease-spring hover:-translate-y-1 hover:-rotate-1 hover:border-border hover:bg-accent/40 hover:shadow-sm disabled:pointer-events-none",
                 out && "opacity-40",
                 future && "opacity-40",
                 ns.length > 0 && "bg-surface",
                 isMissed && "border-dashed border-destructive/50",
-                k === t && "ring-2 ring-primary",
+                k === t && "ring-2 ring-primary-edge",
               )}
               aria-label={`${fmtDayLong(k)}: ${pids.length ? pids.map((p) => data.projects[p]?.name).join(", ") : isMissed ? "no notes" : "nothing"}`}
             >
-              <span className={cn("text-xs font-medium sm:text-sm", k === t && "text-primary")}>{d.getDate()}</span>
+              <span className={cn("text-xs font-medium sm:text-sm", k === t && "grid size-6 place-items-center rounded-full bg-primary text-primary-foreground")}>{d.getDate()}</span>
               {mobile ? (
                 <span className="flex flex-wrap gap-0.5">
                   {pids.slice(0, 4).map((p) => (
@@ -115,7 +116,7 @@ export function MonthCalendar() {
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
           {[...monthProjects].map((p) => (
             <span key={p} className="inline-flex items-center gap-1.5">
-              <ProjectDot color={data.projects[p]?.color ?? "#64748b"} />
+              <ProjectDot color={data.projects[p]?.color ?? SLATE} />
               {data.projects[p]?.name}
             </span>
           ))}

@@ -8,7 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { fmtDay, fmtMinutes, quarterLabel, quarterStart, shiftQuarter } from "@/lib/dates"
 import { summarize, summaryText } from "@/lib/insights"
 import { updateSettings, useData } from "@/lib/store"
-import { pocColor } from "@/lib/colors"
+import { pocColor, SLATE } from "@/lib/colors"
 import { PocAvatars, ProjectDot } from "@/components/shared/poc-avatars"
 import { CountUp } from "@/components/shared/count-up"
 
@@ -19,7 +19,7 @@ export function SummaryView() {
   const q = shiftQuarter(quarterStart(new Date(), sm), offset)
   const s = useMemo(() => summarize(data, q), [data, q.getTime()]) // eslint-disable-line react-hooks/exhaustive-deps
   const name = (id: string) => data.projects[id]?.name ?? "Untitled project"
-  const color = (id: string) => data.projects[id]?.color ?? "#64748b"
+  const color = (id: string) => data.projects[id]?.color ?? SLATE
   const totalDays = s.projects.reduce((a, p) => a + p.days, 0) || 1
 
   const copy = async () => {
