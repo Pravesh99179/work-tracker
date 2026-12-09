@@ -29,6 +29,7 @@ src/
     store.ts               Local-first store: state, persistence, actions
     sync.ts                Optional Supabase sync: auth, change queue, pull/push, realtime
     actions.ts             Free on-device action-item detection: hand marks, phrases, deadlines, task verbs; derives the list per note
+    links.ts               Links on notes and calls: URL normalising (web links only), kind + label from the URL (Jira/Linear/GitHub tickets, Google/Notion/Confluence docs, Figma, Loom, Slack), list cleaning, report text
     research.ts            User research: feedback type (pain / ask / love / note) and feature per call point, grouping by feature and person, feature report text
     goals.ts               Goals: starting PD2 framework, on-device point-to-signal linking (#tags, keywords), quarter progress, monthly rating prompt, report text
     insights.ts            Pure derivations: notes by day, missed days, streak, quarter summary, copy text
@@ -48,7 +49,7 @@ src/
     calendar/              MonthCalendar with day Sheet
     goals/                 GoalChips + GoalPicker (on note points), GoalEditor (dialog)
     research/              CallEditor, PersonEditor + PersonProfile (dialogs), feedback-bits (ToneBadge/ToneButton, ToneBar, FeedbackRow, FeatureChip, PersonAvatar, TagInput, PickInput)
-    shared/                Alerts, CountUp, PocAvatars, ProjectDot, DayScene (animated SVG strip; remembers the last day it showed in localStorage["work-tracker:scene-day"], device-only, not synced)
+    shared/                LinkChips + LinksInput (links on notes and calls), Alerts, CountUp, PocAvatars, ProjectDot, DayScene (animated SVG strip; remembers the last day it showed in localStorage["work-tracker:scene-day"], device-only, not synced)
   views/                   TodayView, CalendarView, ActionsView, GoalsView, ResearchView, SummaryView, ProjectsView, RemindersView
 public/
   manifest.webmanifest     Name, start URL (#today), standalone display, icons
@@ -62,12 +63,13 @@ supabase/
 
 ```ts
 Project  { id, name, color, archived, createdAt }
-Note     { id, projectId, date: "YYYY-MM-DD", points: string[], pocs: string[], minutes?: number, actionsDone?: string[], actionsAdded?: string[], actionsHidden?: string[], goalsAdded?: string[], goalsHidden?: string[], createdAt, updatedAt }
+Link     { url, label }   // label "" = worked out from the URL
+Note     { id, projectId, date: "YYYY-MM-DD", points: string[], pocs: string[], minutes?: number, links?: Link[], actionsDone?: string[], actionsAdded?: string[], actionsHidden?: string[], goalsAdded?: string[], goalsHidden?: string[], createdAt, updatedAt }
 Reminder { id, text, due: "YYYY-MM-DDTHH:mm", projectId?, done, notified? }
 Goal     { id, title, description, order, signals: Signal[], ratings: { "YYYY-MM": 1-4 }, createdAt, updatedAt }
 Signal   { id, name, target: number, tag: string, keywords: string[] }   // lives inside its Goal
 Person   { id, name, persona, role, company, contact, about, createdAt, updatedAt }
-Call     { id, personId, date: "YYYY-MM-DD", title, features: string[], points: string[], link?, tones?: { pointKey: "pain" | "ask" | "love" | "note" }, createdAt, updatedAt }
+Call     { id, personId, date: "YYYY-MM-DD", title, features: string[], points: string[], notes?: string, links?: Link[], link? (older calls, read via callLinks), tones?: { pointKey: "pain" | "ask" | "love" | "note" }, createdAt, updatedAt }
 Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme, autoActions: boolean, goalQuarter: "YYYY-MM-DD" | "", goalBackfill: boolean }
 AppData  { version: 1, projects, notes, reminders, goals, people, calls, settings }   // records keyed by id
 ```
@@ -132,10 +134,20 @@ Quarterly goals (`src/lib/goals.ts`), measured by evidence linked from notes, fo
 A single place for user calls (`src/lib/research.ts`), sorted for free on the device: no AI, no network.
 
 - **People and calls are records; feedback is derived.** A `Person` has a free-text `persona` (segment) that groups people. A `Call` belongs to one person and holds bullet `points` plus the `features` it was about. Feedback items are computed from call points on every render (`feedbackItems(data)`), like action items, so changing the rules re-sorts old calls.
-- **Feedback type (tone).** Hand-set wins (`call.tones[pointKey]`, set with `setPointTone`, pruned by `saveCall` when the point is gone). Then a leading mark: `-` pain, `?` ask, `+` love, or `Pain: / Issue: / Ask: / Idea: / Wish: / Love: / Note: …`. Then keywords, checked in order pain → ask → love (so "loves it but it's slow" is pain and "would love X" is an ask); otherwise `note`. The point key is the lower-cased text without the mark.
-- **Features.** A point's own `#tags` file it under those features; otherwise it inherits the call's `features`. Keys are lower-case and hyphenated (`featureKey`), so "Smart culling" and `#smart-culling` are one feature; the first name typed on a call is the display name. Points with no feature go to a "No feature" group.
+- **Free-form notes in, points out.** You write call notes as prose; `saveCall` stores the text as `notes` and the points laid out from it by `splitNotes(notes)`, so tone overrides (keyed by point) and sync work as before. Editing shows `notes` again (or the points, one per line, for a call saved before notes existed). `splitNotes`: one point per line, each line split into sentences at `. ! ?` + space (never inside quotes or after `e.g.`, `vs.`, single letters); `;` always splits and "X, but / although / however Y" splits when both halves have 3+ words; bullets (`•`, `*`, `1.`) are dropped; reporting fillers ("She said that", "They mentioned", "Asha told me") and a trailing period are removed. A tone mark at the start of a line, and `#tags` at its end, apply to every sentence of that line. The call editor runs the same rules for a live preview.
+- **Feedback type (tone).** Hand-set wins (`call.tones[pointKey]`, set with `setPointTone`, pruned by `saveCall` when the point is gone). Then a leading mark: `-` pain, `?` ask, `+` love, or `Pain: / Issue: / Ask: / Idea: / Wish: / Love: / Note: …`. Then keywords, checked in order pain → ask → love (so "loves it but it's slow" is pain and "would love X" is an ask); then a sentence ending in `?` (not a quote) is an ask; otherwise `note`. The point key is the lower-cased text without the mark.
+- **Features.** A point's own `#tags` file it under those features; otherwise any known feature it names (whole word, any ending: "export" → Export; a multi-word name also matches its last word of 5+ letters: "culling" → Smart culling; names under 3 letters are ignored; matchers cached per names map in a `WeakMap`); otherwise it inherits the call's `features`. Keys are lower-case and hyphenated (`featureKey`), so "Smart culling" and `#smart-culling` are one feature; the first name typed on a call is the display name. Points with no feature go to a "No feature" group.
 - **Derivations.** `featureGroups` (per feature: items, tone counts, people, personas, last date; most mentioned first), `personStats` (calls, last call, tone counts, top features), `knownFeatures` / `knownPersonas` for suggestions, `matches` for search, `featureReportText` for **Copy feedback**.
 - **Store actions.** `savePerson`, `ensurePerson(name, persona)` (case-insensitive, like `ensureProject`), `deletePerson` (also removes their calls; `restorePerson` brings both back), `saveCall`, `deleteCall` / `restoreCall`, `setPointTone`.
+
+## Links
+
+Notes and calls carry an optional `links: Link[]` (docs, tickets, designs, recordings), stored inside the record, so they sync with it and need no schema change. `src/lib/links.ts`, free and offline:
+
+- **Only web links.** `normalizeUrl` adds `https://` to a bare domain and returns "" for anything that isn't `http(s)` (e.g. `javascript:`), so nothing else is ever rendered as an `<a href>`. `cleanLinks` drops invalid rows and duplicates before saving; an empty list is saved as `undefined`.
+- **Kind and label from the URL, nothing fetched.** `linkInfo` recognises Jira (`/browse/KEY-1`, `selectedIssue=`) and Linear issues → the ticket key; GitHub/GitLab issues and PRs → `repo #n`; Google Docs/Sheets/Slides/Forms and Drive; Notion and Confluence pages → the page title from the slug; Figma → the file name; Loom/YouTube/Vimeo/Zoom recordings; Slack threads; Dropbox/Box/SharePoint and `.pdf/.docx/...` files. Anything else → `host/last path part`. A label you type wins; labels are cut to 40 characters.
+- **Older calls** kept one `link`; `callLinks(call)` reads it as a "Recording" link, and `saveCall` moves it into `links`.
+- **Reports.** `linksText` adds links to the Quarter summary copy (a "Links:" line under each note's points) and to the goal report (after each evidence point).
 
 ## Install and offline (PWA)
 

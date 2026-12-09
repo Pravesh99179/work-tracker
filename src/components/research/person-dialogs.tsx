@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { fmtDay, parseDay } from "@/lib/dates"
-import { feedbackItems, knownPersonas, personStats } from "@/lib/research"
+import { callLinks, feedbackItems, knownPersonas, personStats } from "@/lib/research"
+import { LinkChips } from "@/components/shared/links"
 import { deletePerson, restorePerson, savePerson, useData } from "@/lib/store"
 import type { Call, Person } from "@/lib/types"
 import { FeatureChip, FeedbackRow, PersonAvatar, PickInput, ToneCounts } from "./feedback-bits"
@@ -178,15 +179,11 @@ export function PersonProfile({ personId, onOpenChange, onEdit, onLogCall, onEdi
                         {c.features.map((f) => (
                           <FeatureChip key={f} name={f} />
                         ))}
-                        {c.link && (
-                          <a href={c.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary-text hover:underline">
-                            Recording <ExternalLink className="size-3" />
-                          </a>
-                        )}
                         <Button variant="ghost" size="icon-sm" className="ml-auto size-7" aria-label="Edit call" onClick={() => onEditCall(c)}>
                           <Pencil />
                         </Button>
                       </div>
+                      <LinkChips links={callLinks(c)} className="mt-1.5" />
                       <ul className="divide-y">
                         {items
                           .filter((i) => i.call.id === c.id)
@@ -194,6 +191,15 @@ export function PersonProfile({ personId, onOpenChange, onEdit, onLogCall, onEdi
                             <FeedbackRow key={i.point} item={i} showPerson={false} onCall={() => onEditCall(c)} />
                           ))}
                       </ul>
+                      {c.notes && (
+                      <details className="group/notes ">
+                        <summary className="cursor-pointer list-none text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                          <span className="group-open/notes:hidden">Show my notes</span>
+                          <span className="hidden group-open/notes:inline">Hide my notes</span>
+                        </summary>
+                        <p className="mt-2 rounded-2xl bg-surface p-3 text-sm whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{c.notes}</p>
+                      </details>
+                    )}
                     </li>
                   ))}
                 </ol>

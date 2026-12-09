@@ -1,3 +1,4 @@
+import { linksText } from "./links"
 import { addDays, inRange, isWeekend, quarterEnd, today, ymd } from "./dates"
 import type { AppData, ID, Note } from "./types"
 
@@ -101,7 +102,10 @@ export function summaryText(data: AppData, label: string, s: ReturnType<typeof s
   for (const p of s.projects) {
     out += `${name(p.projectId)} (${p.days} days${p.minutes ? `, ${Math.round(p.minutes / 6) / 10}h` : ""})\n`
     if (p.pocs.size) out += `  POCs: ${[...p.pocs.keys()].join(", ")}\n`
-    for (const n of [...p.notes].reverse()) for (const pt of n.points) out += `  - ${pt}\n`
+    for (const n of [...p.notes].reverse()) {
+      for (const pt of n.points) out += `  - ${pt}\n`
+      if (n.links?.length) out += `    Links: ${linksText(n.links)}\n`
+    }
     out += "\n"
   }
   return out.trim()

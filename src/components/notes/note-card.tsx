@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { PocAvatars, ProjectDot } from "@/components/shared/poc-avatars"
 import { useComposer } from "@/components/notes/composer-context"
 import { SLATE } from "@/lib/colors"
+import { LinkChips } from "@/components/shared/links"
 
 export function NoteCard({ note, showDate, className }: { note: Note; showDate?: boolean; className?: string }) {
   const project = useStore((s) => s.projects[note.projectId])
@@ -70,6 +71,7 @@ export function NoteCard({ note, showDate, className }: { note: Note; showDate?:
           )
         })}
       </ul>
+      <LinkChips links={note.links} className="mt-3" />
       {(note.pocs.length > 0 || note.minutes || openActions > 0) && (
         <footer className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           {note.pocs.length > 0 && (

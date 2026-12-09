@@ -116,7 +116,7 @@ export function updateProject(id: ID, patch: Partial<Project>) {
 }
 
 /* ---------- notes ---------- */
-export type NoteInput =Pick<Note, "projectId" | "date" | "points" | "pocs" | "minutes">
+export type NoteInput = Pick<Note, "projectId" | "date" | "points" | "pocs" | "minutes" | "links">
 
 /** Keep action and goal state only for points that are still there. */
 const prune = (note: Note) => pruneGoalState(pruneActionState(note))
@@ -242,7 +242,7 @@ export function restorePerson({ person, calls }: { person: Person; calls: Call[]
   set({ ...state, people: { ...state.people, [person.id]: { ...person, updatedAt: now } }, calls: { ...state.calls, ...Object.fromEntries(calls.map((c) => [c.id, { ...c, updatedAt: now }])) } })
 }
 
-export type CallInput = Pick<Call, "personId" | "date" | "title" | "features" | "points" | "link">
+export type CallInput = Pick<Call, "personId" | "date" | "title" | "features" | "points" | "notes" | "links">
 /** Keep hand-set tones only for points that are still there. */
 const pruneTones = (call: Call): Call => {
   if (!call.tones) return call
@@ -253,7 +253,7 @@ const pruneTones = (call: Call): Call => {
 export function saveCall(input: CallInput, id?: ID): Call {
   const prev = id ? state.calls[id] : undefined
   const now = Date.now()
-  const call = pruneTones({ ...input, id: prev?.id ?? uid(), tones: prev?.tones, createdAt: prev?.createdAt ?? now, updatedAt: now })
+  const call = pruneTones({ ...input, link: undefined, id: prev?.id ?? uid(), tones: prev?.tones, createdAt: prev?.createdAt ?? now, updatedAt: now })
   set({ ...state, calls: { ...state.calls, [call.id]: call } })
   return call
 }

@@ -1,3 +1,4 @@
+import { linksText } from "./links"
 import { isAction, actionKey, stripMarker } from "./actions"
 import { addDays, fmtDay, MONTHS, parseDay, quarterEnd, quarterLabel, quarterStart, shiftQuarter, today, ymd } from "./dates"
 import type { AppData, Goal, ID, Note, Signal } from "./types"
@@ -304,7 +305,7 @@ export function goalReportText(data: AppData, q: Date, r: GoalReport) {
     out += `\n${g.goal.title}: ${pc(g.pct)} (${PACE_LABEL[g.pace]})${ratings.length ? ` · Self-rating ${ratings.join(" → ")}` : ""}\n`
     for (const s of g.signals) {
       out += `  ${s.signal.name}: ${s.count}/${s.signal.target}\n`
-      for (const e of s.evidence) out += `    - ${fmtDay(e.note.date)} · ${name(e.note.projectId)}: ${e.point}\n`
+      for (const e of s.evidence) out += `    - ${fmtDay(e.note.date)} · ${name(e.note.projectId)}: ${e.point}${e.note.links?.length ? ` (${linksText(e.note.links)})` : ""}\n`
     }
   }
   return out.trim()

@@ -1,12 +1,14 @@
 import { useState } from "react"
-import { CalendarDays, Clock, Plus, X } from "lucide-react"
+import { CalendarDays, Clock, Link2, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { fmtDayLong, fmtMinutes, parseDay, today, ymd } from "@/lib/dates"
+import { cleanLinks } from "@/lib/links"
+import { LinksInput } from "@/components/shared/links"
 import { ensureProject, getState, saveNote } from "@/lib/store"
-import type { Note } from "@/lib/types"
+import type { Link, Note } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PointsEditor } from "./points-editor"
 import { PocInput } from "./poc-input"
@@ -25,6 +27,8 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
   const [pocs, setPocs] = useState<string[]>(note?.pocs ?? [])
   const [minutes, setMinutes] = useState<number | undefined>(note?.minutes)
   const [showTime, setShowTime] = useState(!!note?.minutes)
+  const [links, setLinks] = useState<Link[]>(note?.links ?? [])
+  const [showLinks, setShowLinks] = useState(!!note?.links?.length)
   const [calOpen, setCalOpen] = useState(false)
 
   const clean = points.map((p) => p.trim()).filter(Boolean)
@@ -36,13 +40,15 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
       return
     }
     const projectId = ensureProject(project)
-    saveNote({ projectId, date: day, points: clean, pocs, minutes: showTime ? minutes : undefined }, note?.id)
+    saveNote({ projectId, date: day, points: clean, pocs, minutes: showTime ? minutes : undefined, links: showLinks ? cleanLinks(links) : undefined }, note?.id)
     toast.success(note ? "Note updated" : `Added to ${fmtDayLong(day).toLowerCase() === "today" ? "today" : fmtDayLong(day)}`, { description: `${project.trim()} · ${clean.length} point${clean.length > 1 ? "s" : ""}` })
     if (!note) {
       setPoints([""])
       setPocs([])
       setMinutes(undefined)
       setShowTime(false)
+      setLinks([])
+      setShowLinks(false)
     }
     onSaved?.()
   }
@@ -102,7 +108,24 @@ export function NoteComposer({ note, date, projectName, onSaved, autoFocus, clas
             </button>
           </div>
         )}
+        {!showLinks && (
+          <Button type="button" variant="ghost" className="rounded-full text-muted-foreground" onClick={() => setShowLinks(true)}>
+            <Link2 /> Add link
+          </Button>
+        )}
       </div>
+
+      {showLinks && (
+        <div className="animate-rise">
+          <div className="eyebrow mb-2 flex items-center justify-between">
+            Links
+            <button type="button" className="font-sans text-xs font-normal tracking-normal normal-case hover:text-foreground" onClick={() => { setShowLinks(false); setLinks([]) }}>
+              Remove all
+            </button>
+          </div>
+          <LinksInput value={links} onChange={setLinks} autoFocus={!note?.links?.length} />
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-3 border-t pt-4">
         <span className="hidden font-mono text-[11px] text-muted-foreground sm:block">Ctrl/⌘ + Enter to save</span>

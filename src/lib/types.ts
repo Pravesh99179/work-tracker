@@ -1,5 +1,11 @@
 export type ID = string
 
+/** A doc, ticket, design or recording attached to a note or call. Label "" = worked out from the URL (lib/links.ts). */
+export interface Link {
+  url: string
+  label: string
+}
+
 /** A workstream you write notes against, e.g. "Payments revamp". */
 export interface Project {
   id: ID
@@ -26,6 +32,8 @@ export interface Note {
   goalsHidden?: string[]
   /** Optional time spent, in minutes. */
   minutes?: number
+  /** Docs, tickets, designs... */
+  links?: Link[]
   createdAt: number
   updatedAt: number
 }
@@ -109,8 +117,13 @@ export interface Call {
   title: string
   /** Features the call was about. Points without their own #tag are filed under these. */
   features: string[]
+  /** Points laid out from `notes` on save (see splitNotes in lib/research.ts), or typed as bullets in older calls. */
   points: string[]
-  /** Recording or notes link. */
+  /** The call notes as written, free-form. Kept so editing shows your own words. */
+  notes?: string
+  /** Recordings, docs, tickets... */
+  links?: Link[]
+  /** Older calls kept one recording link here; read through callLinks(). */
   link?: string
   /** Feedback type set by hand, point key -> tone (wins over marks and keywords). */
   tones?: Record<string, Tone>

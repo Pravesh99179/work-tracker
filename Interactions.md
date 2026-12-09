@@ -28,7 +28,8 @@ Every interaction in the app, where it lives, and how it behaves.
 3. **POCs.** Type a name and press `Enter` or `,` to make a tag. `Backspace` in the empty field removes the last tag. Leaving the field adds what you typed. Dashed suggestion chips show people from past notes, most frequent first; tap to add.
 4. **Date.** The date chip shows "Today". Tap it for a calendar popover; future days are disabled.
 5. **Time (optional).** "Add time (optional)" reveals preset chips: 15m, 30m, 1h, 2h, 4h, 8h. ✕ removes the time.
-6. **Save.** The **Save note** button (or `Ctrl/⌘ + Enter` in a bullet) saves, shows a toast like "Added to today · Payments revamp · 3 points", and clears the points for the next note. Save stays disabled until there is a title and at least one point.
+6. **Links (optional).** **Add link** reveals link rows: paste a doc, ticket, design or recording URL (a bare `acme.com/spec` works too). `Enter` in a URL adds the next row; pasting several URLs at once makes one row each. The kind icon and a label appear on their own (Jira/Linear `PAY-482`, GitHub `web #42`, Notion/Confluence page titles, Figma file names, Google Doc/Sheet/Slides); type your own label to override. Something that isn't a web link turns red and isn't saved. ✕ removes a row, **Remove all** hides the section.
+7. **Save.** The **Save note** button (or `Ctrl/⌘ + Enter` in a bullet) saves, shows a toast like "Added to today · Payments revamp · 3 points", and clears the points for the next note. Save stays disabled until there is a title and at least one point.
 
 Saving a note **marks the calendar automatically**: the day shows that project's chip and the week strip and heatmap counts update instantly.
 
@@ -61,6 +62,7 @@ You sign in once per browser (the session is remembered and refreshes itself). T
 - Under each point, small **goal chips** show which goals it counts toward. A dashed chip means the point is still an open action item and counts once it's done.
 - Each point has a **target toggle** (before the to-do toggle): filled when the point is linked, hover-revealed otherwise (always visible on touch). Tap it for **Counts toward**, a checklist of every goal's signals (a bottom sheet on phones). Ticking links the point by hand; unticking removes a wrong match and keeps it off, even if a keyword or #tag would match.
 - Each point has a to-do toggle on the right. On an action item it shows as a lime circle (a check once done); on other points it is muted, appears on hover on desktop and is always visible on touch. Tap it to mark a point as an action item or take it off the list.
+- **Links** show as chips under the points (icon + label); tap one to open it in a new tab.
 - Open action items show as a lime pill ("2 action items") that opens the Actions tab.
 - **Edit** opens the composer pre-filled; **Update note** saves.
 - **Delete** removes immediately and shows a toast with **Undo**.
@@ -97,7 +99,7 @@ You sign in once per browser (the session is remembered and refreshes itself). T
 - **Needs attention** lists goals that are behind pace or have had no evidence for 3+ weeks.
 - **Goals accordion**: each goal shows a progress bar, its pace (Target met / On pace / Behind / Not started) and %. Open it for the description, each signal's `count/target` and evidence by date (tap a line to open the note; **✕** says it doesn't count), the three months' self-ratings (future months disabled) and **Edit goal and signals**.
 - **New goal / Edit goal** opens a dialog (bottom sheet on phones): title, what good looks like, and signals with a name, target, #tag and comma-separated keywords (`word*` matches any ending, `a & b` needs both). Saving re-links all notes at once. **Delete goal** shows Undo. **Restore starting goals** appears when any were deleted.
-- **Copy report** copies plain text for an appraisal: overall %, strongest and behind goals, then each goal with pace, rating trend, signal counts and every evidence point with date and project.
+- **Copy report** copies plain text for an appraisal: overall %, strongest and behind goals, then each goal with pace, rating trend, signal counts and every evidence point with date, project and the note's links.
 
 ## User research
 
@@ -107,15 +109,15 @@ A single repository for user calls: who you talked to, their persona, and what t
   1. **Person.** Type a name or tap a recent person. A new name shows a "New person" badge and a **Persona** field (with chips for personas you already use); the person is created on save.
   2. **Day** chip (calendar, no future days) and an optional **title** ("Onboarding interview").
   3. **Features discussed.** Tag input: `Enter` or `,` adds, `Backspace` removes the last, dashed chips suggest features from past calls.
-  4. **What they said.** The same bullet editor as notes (`Enter`, `Backspace`, arrows, paste a list). Start a point with `-` for a pain point, `?` for an ask, `+` for love, or `Pain:` / `Ask:` / `Idea:` / `Love:` / `Note:`; otherwise the app guesses from the words ("confusing", "takes a whole evening" → pain; "would love", "wants a" → ask; "loved", "easy" → love). Dots under the editor show the live count per type. `#feature` in a point files it under that feature instead of the call's features. A point in quotes shows in italics.
-  5. Optional **recording or notes link**. **Save call** (or `Ctrl/⌘ + Enter`) shows a toast. Editing adds **Delete call**, with Undo.
+  4. **Notes.** Write the call in your own words, as paragraphs or lines (the box grows with the text, up to half the screen). The app lays them out: each sentence becomes a point, quotes stay whole, "loves the export but the settings are confusing" becomes two points, and "She said that…" style fillers are dropped. Each point gets a type from its words ("confusing", "takes a whole evening" → pain; "would love", "wants a", a question → ask; "loved", "easy" → love; anything else → note). Start a line with `-` pain, `?` ask, `+` love (or `Pain:` / `Ask:` / `Idea:` / `Love:` / `Note:`) to decide for every sentence on it. A sentence that names a feature you've used ("the export", "culling") is filed there; end a line with `#feature` to file the whole line; the rest go under the call's features. **Laid out as N points** under the box previews the result live, grouped by type, with a feature chip only where a point goes somewhere other than the call's features. `Ctrl/⌘ + Enter` saves. A quoted point shows in italics.
+  5. Optional **links** (recordings, docs, tickets), the same rows as in the note composer. **Save call** (or `Ctrl/⌘ + Enter`) shows a toast. Editing adds **Delete call**, with Undo.
 - **Hero**: people talked to (counts up), calls, personas, feedback count, calls in the last 30 days and the last call. **Most mentioned** shows the top five features as stacked bars (pain / ask / love / note); tap one to jump to it in By feature.
 - **Tabs**: By feature · People · Calls. **Search** matches names, personas, companies, titles, features and feedback. **Persona chips** filter every tab (tap again to clear; "No persona" appears when some people have none). **Type chips** (Pain points / Asks / Love / Notes, with counts) filter By feature and Calls.
 - **By feature**: one row per feature, most mentioned first, with people count, last date and a type bar. Open it for the personas involved, **Copy feedback** (plain text: the feature, how many people and personas, the date range, then each type with date, person, persona, company and the point) and the feedback grouped by type. "No feature" collects points without one.
 - **Feedback rows**: tap the type chip to correct it (**Kind of feedback**: Pain point / Ask / Love / Note / **Guess automatically**); a hand-set type keeps a faint outline and survives edits to the point's mark. Tap the text to open the call; tap the person to open their profile.
 - **People**: grouped by persona; each card shows role and company, number of calls, last call, type counts and top features. Tap for the **profile**: persona, contact (emails, phone numbers and links are tappable), about, stats, **Log a call with {name}**, **Edit**, and the call history with every point.
 - **Add person / Edit**: name (warns about a duplicate), persona, role, company, contact, about. **Delete** also removes their calls and offers Undo for both.
-- **Calls**: newest first; hover (always on touch) shows the recording link, Edit and Delete (with Undo).
+- **Calls**: newest first; hover (always on touch) shows the recording link, Edit and Delete (with Undo). Links show as chips at the top of each call. **Show my notes** under a call (also in the person profile) opens the notes exactly as you wrote them.
 - Empty state explains the idea with an example and offers **Log your first call** and **Add a person**.
 
 ## Quarter summary
@@ -125,7 +127,7 @@ A single repository for user calls: who you talked to, their persona, and what t
 - **KPI cards**: projects, active days, POCs, pieces of work (points), with a one-line insight each; numbers count up.
 - **Where your days went**: a stacked bar of active days per project, then an accordion. Opening a project shows its POCs (with how many notes each) and a timeline of every point by date. Several can be open at once.
 - **POCs**: each person, the projects you worked on together and the number of days.
-- **Copy summary** copies a plain-text report (projects with days, time, POCs and every point) for appraisal docs or emails.
+- **Copy summary** copies a plain-text report (projects with days, time, POCs, every point and each note's links) for appraisal docs or emails.
 
 ## Projects view
 

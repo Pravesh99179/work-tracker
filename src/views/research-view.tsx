@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Copy, ExternalLink, MessagesSquare, Pencil, Plus, Search, Trash2, UserPlus, X } from "lucide-react"
+import { Copy, MessagesSquare, Pencil, Plus, Search, Trash2, UserPlus, X } from "lucide-react"
 import { toast } from "sonner"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
@@ -8,8 +8,9 @@ import { CountUp } from "@/components/shared/count-up"
 import { CallEditor, type CallTarget } from "@/components/research/call-editor"
 import { FeatureChip, FeedbackRow, PersonAvatar, ToneBadge, ToneBar, ToneCounts, TONE_BAR } from "@/components/research/feedback-bits"
 import { PersonEditor, PersonProfile } from "@/components/research/person-dialogs"
+import { LinkChips } from "@/components/shared/links"
 import { addDays, fmtDay, ymd } from "@/lib/dates"
-import { featureKey, feedbackItems, featureGroups, featureReportText, knownPersonas, matches, personStats, TONE_PLURAL, TONES, type FeatureGroup, type FeedbackItem } from "@/lib/research"
+import { callLinks, featureKey, feedbackItems, featureGroups, featureReportText, knownPersonas, matches, personStats, TONE_PLURAL, TONES, type FeatureGroup, type FeedbackItem } from "@/lib/research"
 import { deleteCall, restoreCall, useData } from "@/lib/store"
 import type { Person, Tone } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -94,12 +95,10 @@ export function ResearchView() {
             </span>
             <p className="text-lg font-semibold">One place for every user call</p>
             <p className="max-w-md text-sm text-muted-foreground">
-              Log who you talked to and what they said. Each point is sorted into pain points, asks and love, and filed under the features it's about, so you can pull up everything people said about a feature in one tap.
+              Log who you talked to and write your notes the way you'd jot them down. They're laid out into pain points, asks, love and notes, filed under the features they're about, so you can pull up everything people said about a feature in one tap.
             </p>
             <div className="paper w-full max-w-md rounded-2xl border bg-surface px-4 py-2 text-left font-mono text-[13px] leading-[40px]">
-              <div>- Culling 3,000 photos takes her a whole evening</div>
-              <div>? Wants face grouping for family portraits #faces</div>
-              <div>+ Loved the one-click export to Lightroom</div>
+              Shoots 40 weddings a year. Culling takes her a whole evening. Loves the export to Lightroom but the settings are confusing. Would love face grouping.
             </div>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <Button size="lg" onClick={() => setCallEdit({})}>
@@ -352,13 +351,6 @@ export function ResearchView() {
                     </button>
                     <span className="shrink-0 font-mono text-[11px] text-muted-foreground uppercase">{fmtDay(c.date)}</span>
                     <span className="-mr-2 flex shrink-0 gap-0.5 md:opacity-0 md:transition-opacity md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-                      {c.link && (
-                        <Button asChild variant="ghost" size="icon-sm" aria-label="Open recording">
-                          <a href={c.link} target="_blank" rel="noreferrer">
-                            <ExternalLink />
-                          </a>
-                        </Button>
-                      )}
                       <Button variant="ghost" size="icon-sm" aria-label="Edit call" onClick={() => setCallEdit({ call: c })}>
                         <Pencil />
                       </Button>
@@ -369,6 +361,7 @@ export function ResearchView() {
                   </CardHeader>
                   <CardContent className="px-5">
                     {c.title && <p className="mb-2 text-sm font-medium [overflow-wrap:anywhere]">{c.title}</p>}
+                    <LinkChips links={callLinks(c)} className="mb-2" />
                     {c.features.length > 0 && (
                       <div className="mb-1 flex flex-wrap gap-1">
                         {c.features.map((f) => (
@@ -381,6 +374,15 @@ export function ResearchView() {
                         <FeedbackRow key={`${i.key}:${n}`} item={i} showPerson={false} showFeatures={i.features.map((f) => f.key).join() !== c.features.map(featureKey).join()} onCall={openCall} />
                       ))}
                     </ul>
+                    {c.notes && (
+                      <details className="group/notes mt-2">
+                        <summary className="cursor-pointer list-none text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                          <span className="group-open/notes:hidden">Show my notes</span>
+                          <span className="hidden group-open/notes:inline">Hide my notes</span>
+                        </summary>
+                        <p className="mt-2 rounded-2xl bg-surface p-3 text-sm whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{c.notes}</p>
+                      </details>
+                    )}
                   </CardContent>
                 </Card>
               )

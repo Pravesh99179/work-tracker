@@ -1,5 +1,5 @@
 import { fmtDay, parseDay } from "./dates"
-import type { AppData, Call, Person, Tone } from "./types"
+import type { AppData, Call, Link, Person, Tone } from "./types"
 
 /**
  * User research: people you talked to, their calls, and the feedback in them.
@@ -23,7 +23,7 @@ const PAIN =
 const ASK =
   /\b(?:wish(?:es|ed)?|would (?:love|like|want|prefer|be (?:nice|great|good|cool|helpful))|it'?d be (?:nice|great|good|cool|helpful)|wants? (?:a|an|to|the|it|more|some|them)|needs? (?:a|an|the|some|more|way|to be able)|asked (?:for|if|about)|requests?|requested|suggest\w*|ideas?|could (?:you|we|it|there)|should (?:be|have|let|allow|support|show)|if only|hop(?:e|es|ing) (?:for|to|that|you)|add(?:ing)? (?:a|an|support)|missing feature|feature request)\b/i
 const LOVE =
-  /\b(?:lov(?:e|es|ed|ing)|likes?|liked|great|awesome|amazing|easy|easier|helpful|useful|saves?|saved|fast(?:er)?|quick(?:er|ly)?|smooth|nice|happy|delight\w*|impress\w*|favou?rite|game.?changer|perfect|works well|enjoy\w*|best|intuitive|simple|wow)\b/i
+  /\b(?:lov(?:e|es|ed|ing)|likes?|liked|great|awesome|amazing|easy|easier|helpful|useful|saves?|saved|fast(?:er)?|quick(?:er|ly)|quick to|smooth|nice|happy|delight\w*|impress\w*|favou?rite|game.?changer|perfect|works well|enjoy\w*|best|intuitive|simple|wow)\b/i
 
 /** Point key: lower-case text without the leading mark, so the hand-set tone survives a mark change. */
 export const pointKey = (point: string) => point.replace(MARK, "").trim().toLowerCase()
@@ -35,6 +35,7 @@ export function guessTone(point: string): Tone {
   if (PAIN.test(point)) return "pain"
   if (ASK.test(point)) return "ask"
   if (LOVE.test(point)) return "love"
+  if (/\?["”]?\s*$/.test(point) && !/^["“]/.test(point.trim())) return "ask"
   return "note"
 }
 export const pointTone = (call: Call, point: string): Tone => call.tones?.[pointKey(point)] ?? guessTone(point)
@@ -63,10 +64,33 @@ export interface FeatureRef {
   name: string
 }
 
-/** Features a point is filed under: its own #tags, otherwise the call's features. */
-export function pointFeatures(call: Call, point: string, names: Map<string, string>): FeatureRef[] {
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+/**
+ * Whole-word matchers for known feature names, cached per names map. "export" also matches "exports" / "exporting";
+ * a multi-word name also matches its last word when that is 5+ letters ("Smart culling" <- "culling").
+ */
+const mentionCache = new WeakMap<Map<string, string>, [string, RegExp][]>()
+function mentioned(point: string, names: Map<string, string>) {
+  let list = mentionCache.get(names)
+  if (!list) {
+    list = [...names.entries()]
+      .filter(([k]) => k.length >= 3)
+      .map(([k, n]) => {
+        const parts = k.split("-")
+        const last = parts.length > 1 && parts.at(-1)!.length >= 5 ? `|\\b${escape(parts.at(-1)!)}\\w*\\b` : ""
+        return [n, new RegExp(`\\b${parts.map(escape).join("[\\s-]+")}\\w*\\b${last}`, "i")] as [string, RegExp]
+      })
+    mentionCache.set(names, list)
+  }
+  const text = pointText(point)
+  return list.filter(([, re]) => re.test(text)).map(([n]) => n)
+}
+
+/** Features a point is filed under: its own #tags, else known features it names, else the call's features. */
+export function pointFeatures(call: Pick<Call, "features">, point: string, names: Map<string, string>): FeatureRef[] {
   const tags = [...point.matchAll(HASHTAG)].map((m) => m[2])
-  const list = tags.length ? tags : call.features
+  const named = tags.length ? [] : mentioned(point, names)
+  const list = tags.length ? tags : named.length ? named : call.features
   const seen = new Set<string>()
   const out: FeatureRef[] = []
   for (const f of list) {
@@ -85,6 +109,75 @@ export function featureNames(data: AppData) {
   for (const c of calls) for (const f of c.features) if (!names.has(featureKey(f))) names.set(featureKey(f), f.trim())
   for (const c of calls) for (const p of c.points) for (const m of p.matchAll(HASHTAG)) if (!names.has(featureKey(m[2]))) names.set(featureKey(m[2]), tagName(m[2]))
   return names
+}
+
+/** A call's links; older calls kept a single recording link in `link`. */
+export const callLinks = (c: Call): Link[] => c.links ?? (c.link ? [{ url: c.link, label: "Recording" }] : [])
+
+/* ---------- free-form notes -> points ---------- */
+
+const ABBREV = /\b(?:e\.g|i\.e|etc|vs|approx|mr|mrs|ms|dr|inc|ltd|no)\.$|\b[a-z]\.$/i
+/** "She said that …", "They mentioned …": reporting words that add nothing to the point. */
+const FILLER = /^(?:(?:she|he|they|the (?:user|customer|client)|[A-Z][a-z]+)\s+(?:also\s+)?(?:said|says|mentioned|mentions|noted|notes|told (?:me|us)|added|explained|shared)(?:\s+that)?\s*[:,]?\s+)(?=\S)/
+
+/** Split a line into sentences at . ! ? followed by a space, never inside quotes or after "e.g.". */
+function sentences(line: string): string[] {
+  const out: string[] = []
+  let start = 0
+  let quote: string | null = null
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (quote) {
+      if (ch === quote || (quote === "“" && ch === "”")) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "“") quote = ch
+    else if (/[.!?]/.test(ch) && (i === line.length - 1 || /\s/.test(line[i + 1]))) {
+      const piece = line.slice(start, i + 1)
+      if (ch === "." && ABBREV.test(piece)) continue
+      out.push(piece)
+      start = i + 1
+    }
+  }
+  out.push(line.slice(start))
+  return out.map((p) => p.trim()).filter(Boolean)
+}
+
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length
+/** "Loves the export but culling is slow" -> two points, when both halves can stand alone. Semicolons always split. */
+function splitContrast(s: string): string[] {
+  const parts = s.split(/\s*;\s*/).filter(Boolean)
+  return parts.flatMap((p) => {
+    if (/^["“]/.test(p)) return [p]
+    const m = p.match(/^(.*?\S)\s*,?\s+(?:but|although|though|however,?)\s+(.+)$/i)
+    return m && words(m[1]) >= 3 && words(m[2]) >= 3 ? [m[1], m[2]] : [p]
+  })
+}
+
+const tidy = (s: string) => {
+  const t = s.replace(FILLER, "").replace(/\.$/, "").trim()
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+/**
+ * Turn notes written in your own words into points: one per line, and each line split into
+ * sentences (quotes stay whole, "X but Y" becomes two). Bullets ("•", "*", "1.") are dropped;
+ * tone marks ("- ", "+ ", "? ", "Pain:") are kept. Hashtags at the end of a line apply to every
+ * sentence of that line.
+ */
+export function splitNotes(text: string): string[] {
+  const out: string[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.replace(/^\s*(?:[*•·▪◦]|\d+[.)])\s+/, "").trim()
+    if (!line) continue
+    const trailing = line.match(/(?:\s+#[a-z0-9][\w-]*)+\s*$/i)?.[0] ?? ""
+    if (trailing) line = line.slice(0, -trailing.length).trim()
+    const mark = line.match(MARK)?.[0] ?? ""
+    const body = line.slice(mark.length)
+    const pieces = sentences(body).flatMap(splitContrast).map(tidy).filter((p) => p.replace(/[^\p{L}\p{N}]/gu, "").length > 1)
+    for (const p of pieces) out.push(`${mark}${p}${trailing}`)
+  }
+  return out
 }
 
 /* ---------- feedback ---------- */
