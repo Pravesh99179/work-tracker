@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react"
 import { actionKey, pruneActionState } from "./actions"
 import { nextProjectColor } from "./colors"
-import type { AppData, ID, Note, Project, Reminder, Settings } from "./types"
+import { linkKey, pruneGoalState, seedGoals } from "./goals"
+import type { AppData, Goal, ID, Note, Project, Reminder, Settings } from "./types"
 
 /**
  * A tiny local-first store. All state lives in one object, persisted to
@@ -10,22 +11,25 @@ import type { AppData, ID, Note, Project, Reminder, Settings } from "./types"
  */
 export const STORAGE_KEY = "work-tracker:v1"
 
-export const defaultSettings = (): Settings => ({ quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system", autoActions: true })
+export const defaultSettings = (): Settings => ({ quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system", autoActions: true, goalQuarter: "", goalBackfill: true })
 
 const empty = (): AppData => ({
   version: 1,
   projects: {},
   notes: {},
   reminders: {},
+  goals: seedGoals(),
   settings: defaultSettings(),
 })
+
+/** Data saved before goals existed gets the starting framework once; an emptied goal list stays empty. */
+const withDefaults = (data: AppData): AppData => ({ ...empty(), ...data, goals: data.goals ?? seedGoals(), settings: { ...defaultSettings(), ...data.settings } })
 
 function load(): AppData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return empty()
-    const data = JSON.parse(raw) as AppData
-    return { ...empty(), ...data, settings: { ...empty().settings, ...data.settings } }
+    return withDefaults(JSON.parse(raw) as AppData)
   } catch {
     return empty()
   }
@@ -111,11 +115,14 @@ export function updateProject(id: ID, patch: Partial<Project>) {
 /* ---------- notes ---------- */
 export type NoteInput =Pick<Note, "projectId" | "date" | "points" | "pocs" | "minutes">
 
+/** Keep action and goal state only for points that are still there. */
+const prune = (note: Note) => pruneGoalState(pruneActionState(note))
+
 export function saveNote(input: NoteInput, id?: ID): Note {
   const now = Date.now()
   const prev = id ? state.notes[id] : undefined
   // Keep action-item state (done / added / hidden) for points that are still there.
-  const note = pruneActionState({
+  const note = prune({
     ...input,
     id: id ?? uid(),
     createdAt: prev?.createdAt ?? now,
@@ -123,6 +130,8 @@ export function saveNote(input: NoteInput, id?: ID): Note {
     actionsDone: prev?.actionsDone,
     actionsAdded: prev?.actionsAdded,
     actionsHidden: prev?.actionsHidden,
+    goalsAdded: prev?.goalsAdded,
+    goalsHidden: prev?.goalsHidden,
   })
   set({ ...state, notes: { ...state.notes, [note.id]: note } })
   return note
@@ -131,7 +140,7 @@ export function saveNote(input: NoteInput, id?: ID): Note {
 function patchNote(id: ID, patch: Partial<Note>) {
   const prev = state.notes[id]
   if (!prev) return
-  set({ ...state, notes: { ...state.notes, [id]: pruneActionState({ ...prev, ...patch, updatedAt: Date.now() }) } })
+  set({ ...state, notes: { ...state.notes, [id]: prune({ ...prev, ...patch, updatedAt: Date.now() }) } })
 }
 const withKey = (list: string[] | undefined, key: string, on: boolean) => (on ? [...new Set([...(list ?? []), key])] : (list ?? []).filter((k) => k !== key))
 
@@ -158,6 +167,45 @@ export function deleteNote(id: ID): Note | undefined {
 }
 export function restoreNote(note: Note) {
   set({ ...state, notes: { ...state.notes, [note.id]: note } })
+}
+
+/** Link a point to a goal signal by hand, or unlink it (which also overrides its #tag and keywords). */
+export function setPointGoal(noteId: ID, point: string, signalId: ID, on: boolean) {
+  const note = state.notes[noteId]
+  if (!note) return
+  const key = linkKey(signalId, point)
+  patchNote(noteId, { goalsAdded: withKey(note.goalsAdded, key, on), goalsHidden: withKey(note.goalsHidden, key, !on) })
+}
+
+/* ---------- goals ---------- */
+export function saveGoal(goal: Omit<Goal, "id" | "createdAt" | "updatedAt" | "order" | "ratings"> & Partial<Goal>): Goal {
+  const prev = goal.id ? state.goals[goal.id] : undefined
+  const now = Date.now()
+  const order = prev?.order ?? Math.max(-1, ...Object.values(state.goals).map((g) => g.order)) + 1
+  const next: Goal = { ratings: {}, ...prev, ...goal, id: prev?.id ?? uid(), order, createdAt: prev?.createdAt ?? now, updatedAt: now }
+  set({ ...state, goals: { ...state.goals, [next.id]: next } })
+  return next
+}
+export function rateGoal(id: ID, month: string, value: number | null) {
+  const g = state.goals[id]
+  if (!g) return
+  const { [month]: _old, ...rest } = g.ratings
+  set({ ...state, goals: { ...state.goals, [id]: { ...g, ratings: value ? { ...rest, [month]: value } : rest, updatedAt: Date.now() } } })
+}
+export function deleteGoal(id: ID): Goal | undefined {
+  const { [id]: removed, ...rest } = state.goals
+  set({ ...state, goals: rest })
+  return removed
+}
+export function restoreGoal(goal: Goal) {
+  set({ ...state, goals: { ...state.goals, [goal.id]: { ...goal, updatedAt: Date.now() } } })
+}
+/** Bring back any starting goal that was deleted, without touching edited ones. */
+export function restoreStartingGoals() {
+  const now = Date.now()
+  const missing = Object.values(seedGoals()).filter((g) => !state.goals[g.id]).map((g) => ({ ...g, updatedAt: now }))
+  set({ ...state, goals: { ...state.goals, ...Object.fromEntries(missing.map((g) => [g.id, g])) } })
+  return missing.length
 }
 
 /* ---------- reminders ---------- */
@@ -190,5 +238,5 @@ export const exportJSON = () => JSON.stringify(state, null, 2)
 export function importJSON(text: string) {
   const data = JSON.parse(text) as AppData
   if (data?.version !== 1 || typeof data.notes !== "object") throw new Error("Not a Work Tracker backup")
-  set({ ...empty(), ...data, settings: { ...empty().settings, ...data.settings } })
+  set(withDefaults(data))
 }

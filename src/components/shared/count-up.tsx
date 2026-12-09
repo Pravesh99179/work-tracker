@@ -13,7 +13,7 @@ export function CountUp({ value, decimals = 0 }: { value: number; decimals?: num
     const a = from.current
     let raf = 0
     const step = (t: number) => {
-      const k = Math.min(1, (t - start) / 700)
+      const k = Math.min(1, Math.max(0, (t - start) / 700))
       const e = 1 - Math.pow(1 - k, 3)
       setShown(a + (value - a) * e)
       if (k < 1) raf = requestAnimationFrame(step)

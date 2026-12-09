@@ -26,8 +26,8 @@ const PENDING_KEY = "work-tracker:sync-pending"
 const DEVICE_USER_KEY = "work-tracker:sync-user"
 const CURSOR_KEY = "work-tracker:sync-cursor"
 
-type Kind = "project" | "note" | "reminder" | "settings"
-const COLLECTIONS = { project: "projects", note: "notes", reminder: "reminders" } as const
+type Kind = "project" | "note" | "reminder" | "goal" | "settings"
+const COLLECTIONS = { project: "projects", note: "notes", reminder: "reminders", goal: "goals" } as const
 type CollectionKind = keyof typeof COLLECTIONS
 
 interface Row {
@@ -181,14 +181,27 @@ async function push() {
     const value = valueFor(state, kind, id)
     return { user_id, kind, id, data: value ?? null, deleted: value === undefined, updated_at: pending[k] }
   })
-  for (let i = 0; i < rows.length; i += 500) {
-    const { error } = await supabase.from(TABLE).upsert(rows.slice(i, i + 500), { onConflict: "user_id,kind,id" })
-    if (error) throw error
+  // Goals go in their own batch: a database set up before goals existed rejects the "goal" kind
+  // (check constraint, code 23514), and that must not hold back notes and the rest.
+  const sent: string[] = []
+  let goalsBlocked = false
+  for (const batch of [rows.filter((r) => r.kind !== "goal"), rows.filter((r) => r.kind === "goal")]) {
+    for (let i = 0; i < batch.length; i += 500) {
+      const chunk = batch.slice(i, i + 500)
+      const { error } = await supabase.from(TABLE).upsert(chunk, { onConflict: "user_id,kind,id" })
+      if (error?.code === "23514" && chunk[0].kind === "goal") {
+        goalsBlocked = true
+        break
+      }
+      if (error) throw error
+      sent.push(...chunk.map((r) => recordKey(r.kind, r.id)))
+    }
   }
   // Drop only what was sent; anything edited mid-flight keeps its newer timestamp.
   const now = readPending()
-  for (const k of keys) if (now[k] === pending[k]) delete now[k]
+  for (const k of sent) if (now[k] === pending[k]) delete now[k]
   writePending(now)
+  if (goalsBlocked) throw new Error("goals need a database update: run the goal lines in supabase/schema.sql")
 }
 
 /** Pull, merge, then push. Coalesces overlapping calls. */
@@ -280,14 +293,14 @@ async function onSession(next: Session | null) {
   }
   if (!next || !supabase) return
 
-  // First sign-in on this device: upload what is already here. Notes keep their
-  // own edit time; other records get an old time so existing cloud data wins.
+  // First sign-in on this device: upload what is already here. Notes and goals keep
+  // their own edit time (untouched starting goals have time 1); other records get an old time so existing cloud data wins.
   if (localStorage.getItem(DEVICE_USER_KEY) !== next.user.id) {
     const state = getState()
     const pending = readPending()
     for (const k of allKeys(state)) {
       const [kind, id] = splitKey(k)
-      pending[k] = kind === "note" ? state.notes[id].updatedAt : 1
+      pending[k] = kind === "note" ? state.notes[id].updatedAt : kind === "goal" ? state.goals[id].updatedAt : 1
     }
     writePending(pending)
     localStorage.removeItem(`${CURSOR_KEY}:${next.user.id}`)

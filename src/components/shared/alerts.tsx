@@ -1,7 +1,9 @@
-import { BellRing, CalendarX2, X } from "lucide-react"
+import { BellRing, CalendarX2, Target, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { fmtDateTime, fmtDayLong, today, addDays, ymd } from "@/lib/dates"
+import { monthName, monthToRate } from "@/lib/goals"
 import { missedDays } from "@/lib/insights"
+import { useRoute } from "@/hooks/use-route"
 import { markDayOff, updateReminder, useData } from "@/lib/store"
 import { useComposer } from "@/components/notes/composer-context"
 import { useNow } from "@/hooks/use-now"
@@ -15,6 +17,9 @@ export function Alerts() {
   const missed = missedDays(data)
   const yesterday = ymd(addDays(new Date(), -1))
   const hasAny = Object.keys(data.notes).length > 0
+  const route = useRoute()
+  // The Goals view has its own rating card, so the banner shows everywhere else.
+  const rate = route === "goals" ? null : monthToRate(data, now)
 
   return (
     <div className="space-y-3 empty:hidden">
@@ -47,6 +52,15 @@ export function Alerts() {
             ))}
             {missed.length > 5 && <span className="self-center text-sm text-muted-foreground">+{missed.length - 5} more</span>}
           </div>
+        </div>
+      )}
+      {rate && (
+        <div className="flex animate-rise flex-wrap items-center gap-3 rounded-2xl border border-primary-edge/40 bg-accent/70 px-4 py-3">
+          <Target className="size-5 text-primary-text" />
+          <div className="min-w-48 flex-1 font-medium">Rate your goals for {monthName(rate)}. It takes a minute and shows your trend at quarter end.</div>
+          <Button size="sm" className="rounded-full" asChild>
+            <a href="#goals">Rate now</a>
+          </Button>
         </div>
       )}
       {!hasAny && (

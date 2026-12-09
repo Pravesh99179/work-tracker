@@ -29,12 +29,13 @@ src/
     store.ts               Local-first store: state, persistence, actions
     sync.ts                Optional Supabase sync: auth, change queue, pull/push, realtime
     actions.ts             Free on-device action-item detection: hand marks, phrases, deadlines, task verbs; derives the list per note
+    goals.ts               Goals: starting PD2 framework, on-device point-to-signal linking (#tags, keywords), quarter progress, monthly rating prompt, report text
     insights.ts            Pure derivations: notes by day, missed days, streak, quarter summary, copy text
     dates.ts               Local date helpers, quarter maths (Jan or Apr start)
     colors.ts              Project palette, SLATE fallback, POC colours, initials
     utils.ts               cn() class merge helper
   hooks/
-    use-route.ts           Hash routing (#today, #calendar, #actions, #summary, #projects, #reminders)
+    use-route.ts           Hash routing (#today, #calendar, #actions, #goals, #summary, #projects, #reminders)
     use-notifier.ts        30-second loop: due reminders + daily nudge -> toast + browser notification
     use-theme.ts           Applies .dark from settings (system / light / dark)
     use-now.ts             Minute ticker so "due" states refresh
@@ -44,8 +45,9 @@ src/
     layout/                AppShell (sidebar, header, bottom tab bar), SettingsDialog
     notes/                 NoteComposer, PointsEditor, PocInput, ProjectPicker, NoteCard, ComposerProvider
     calendar/              MonthCalendar with day Sheet
+    goals/                 GoalChips + GoalPicker (on note points), GoalEditor (dialog)
     shared/                Alerts, CountUp, PocAvatars, ProjectDot, DayScene (animated SVG strip; remembers the last day it showed in localStorage["work-tracker:scene-day"], device-only, not synced)
-  views/                   TodayView, CalendarView, ActionsView, SummaryView, ProjectsView, RemindersView
+  views/                   TodayView, CalendarView, ActionsView, GoalsView, SummaryView, ProjectsView, RemindersView
 public/
   manifest.webmanifest     Name, start URL (#today), standalone display, icons
   sw.js                    Service worker: offline app shell, cached build files
@@ -58,10 +60,12 @@ supabase/
 
 ```ts
 Project  { id, name, color, archived, createdAt }
-Note     { id, projectId, date: "YYYY-MM-DD", points: string[], pocs: string[], minutes?: number, actionsDone?: string[], actionsAdded?: string[], actionsHidden?: string[], createdAt, updatedAt }
+Note     { id, projectId, date: "YYYY-MM-DD", points: string[], pocs: string[], minutes?: number, actionsDone?: string[], actionsAdded?: string[], actionsHidden?: string[], goalsAdded?: string[], goalsHidden?: string[], createdAt, updatedAt }
 Reminder { id, text, due: "YYYY-MM-DDTHH:mm", projectId?, done, notified? }
-Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme, autoActions: boolean }
-AppData  { version: 1, projects, notes, reminders, settings }   // records keyed by id
+Goal     { id, title, description, order, signals: Signal[], ratings: { "YYYY-MM": 1-4 }, createdAt, updatedAt }
+Signal   { id, name, target: number, tag: string, keywords: string[] }   // lives inside its Goal
+Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme, autoActions: boolean, goalQuarter: "YYYY-MM-DD" | "", goalBackfill: boolean }
+AppData  { version: 1, projects, notes, reminders, goals, settings }   // records keyed by id
 ```
 
 Key decisions:
@@ -89,12 +93,12 @@ Key decisions:
 
 **Keys.** Real values live only in `.env.local`, which `.gitignore` excludes (`.env`, `.env.*`, `*.local`). Only `.env.example` with empty values is committed. Vite inlines `VITE_*` values into the built bundle, so only the public anon/publishable key may go there, never the service-role key; `dist/` is git-ignored as well.
 
-- **Storage.** One table, `records (user_id, kind, id, data jsonb, deleted, updated_at, synced_at)`. `kind` is `project`, `note`, `reminder` or `settings`. Row-level security limits every row to its owner.
+- **Storage.** One table, `records (user_id, kind, id, data jsonb, deleted, updated_at, synced_at)`. `kind` is `project`, `note`, `reminder`, `goal` or `settings`. A database created before goals existed needs the two `alter table` lines in `schema.sql` (they widen the `kind` check). Until then, push sends goals in their own batch after everything else; when the server rejects them (check violation `23514`) the rest is still marked sent, goals stay queued, and the status shows "goals need a database update". Row-level security limits every row to its owner.
 - **Local changes.** The store calls `onLocalChange(prev, next)` after each action. Because the store is immutable, sync finds changed records by object identity and queues them in `localStorage["work-tracker:sync-pending"]` with an edit timestamp. The queue survives reloads and offline periods.
 - **Push.** Debounced upsert of queued records. A deleted record is sent as a tombstone (`deleted: true`) so other devices remove it too.
 - **Pull.** Rows with `synced_at` (server time, set by a trigger) newer than the device's cursor. Runs on sign-in, window focus, reconnect, every 5 minutes, and on realtime events for the user's rows. Remote data is applied with `applyRemote`, which does not re-queue it.
 - **Conflicts.** Per record, last write wins on `updated_at`. A queued local edit newer than the remote row is kept and pushed; otherwise the remote row wins.
-- **First sign-in on a device** queues every local record. Notes keep their own `updatedAt`; projects, reminders and settings get an old timestamp so existing cloud data takes priority.
+- **First sign-in on a device** queues every local record. Notes and goals keep their own `updatedAt`; projects, reminders and settings get an old timestamp so existing cloud data takes priority. The starting goals have fixed ids (`pd2-*`) and `updatedAt: 1`, so two devices that both start with them sync as one set and any real edit wins.
 - **Auth.** Personal app: one account, created in the Supabase dashboard; the app never creates users (`shouldCreateUser: false`). Everyday sign-in is email + password (`signInWithPassword()`); the signed-in user can set or change it (`setPassword()` → `auth.updateUser`). The session persists in localStorage, so each browser signs in once. Fallback: email magic link with the PKCE flow, so the callback arrives as `?code=` and does not clash with hash routing. The same email can carry a one-time code (`{{ .Token }}` in the Supabase template), checked with `verifyCode()` → `auth.verifyOtp({ type: "email" })`. The code is the only way to sign in inside the installed iPhone app, which has its own storage while email links open in Safari.
 
 Known limits: two devices that create a project with the same name while offline end up with two projects; client clocks decide conflicts.
@@ -106,6 +110,18 @@ Follow-ups are found for free on the device (`src/lib/actions.ts`): no AI, no ne
 - **Derived, never stored as records.** Like the calendar, the action list is computed from note points on every render (`noteActions(note, auto)`), so old notes get action items too and nothing can drift. A note keeps only three small lists of *point keys* (lower-case text without the hand mark): `actionsDone`, `actionsAdded` (marked by hand), `actionsHidden` (removed from the list). They sync with the note. `saveNote` and the action setters prune keys whose point no longer exists; editing a point's text makes it a new item.
 - **Is a point an action item?** Hidden always wins. Otherwise yes when it starts with a hand mark (`[ ]`, `TODO`, `To do:`, `Action:`, `AI:`, `Follow-up:`) or is in `actionsAdded`. Otherwise, when `settings.autoActions` is on, the detector decides: open phrases ("need to", "will", "I'll", "waiting on", "pending", "follow up", "next steps", "TBD" ...), deadline hints ("by Friday", "before EOD", "due 12th", "tomorrow"), or an instruction-style first word ("Send", "Ask", "Check", "Set up" ...). Words that are often nouns ("Release", "Update", "Review", "Call" ...) count only when an object follows ("Update the README", not "Update on the migration"). Past tense never matches.
 - **Store actions.** `setActionDone(noteId, key, done)` and `setPointAction(noteId, point, on)` patch the note and bump `updatedAt`, so sync treats them as the newest edit.
+
+## Goals
+
+Quarterly goals (`src/lib/goals.ts`), measured by evidence linked from notes, for free on the device: no AI, no network.
+
+- **Starting framework.** New data, and data saved before goals existed (`goals` missing), gets the 10 PD2 design competencies with two signals each and suggested targets (`seedGoals()`). An emptied list stays empty; **Restore starting goals** brings back deleted ones by id. Targets, keywords, tags and goals are all editable in the app.
+- **Linking is derived, never stored as records.** Like action items, `pointLinks(goals, note, point)` works out on every render which signals a point counts toward, so old notes are linked too (backfill) and edits to keywords re-link everything at once. Order: unlinked by hand (`goalsHidden`) always wins; then linked by hand (`goalsAdded`); then the signal's `#tag` in the point; then keywords, at most 2 keyword matches per point. Entries are `"signalId:pointKey"` (point key as in action items); `saveNote` and `patchNote` prune entries whose point is gone. Keyword syntax: whole words or phrases, `word*` for any ending, `a & b` for both. Compiled matchers are cached per `goals` object (`WeakMap`), so they rebuild only when a goal changes.
+- **Evidence, not plans.** A point that is an open action item (`isPending`) is not counted until it is ticked off.
+- **The quarter.** `goalQuarter()` = `settings.goalQuarter` if it hasn't ended, else the current quarter, or the next one when the current has 31 days or less left. With `goalBackfill` on (default), notes from before the quarter count too and are shown as "before quarter".
+- **Progress.** `goalProgress()` gives, per goal, evidence per signal, % of targets (each signal capped at its target), pace (`done` / `on` ≥ 90% of the elapsed share / `behind` / `upcoming`), last evidence date and `stale` (inside the quarter and 21+ days since evidence or the quarter start). Also evidence per week (week = 7 days from the quarter start) and the before-quarter count.
+- **Ratings.** `Goal.ratings["YYYY-MM"]` 1–4. `monthToRate()` asks for a month from its 22nd to the 5th of the next, while it is in the goal quarter and some goal is unrated.
+- **Report.** `goalReportText()` writes plain text: overall %, signals met, strongest and behind goals, then each goal with pace, rating trend, signal counts and every evidence point by date and project.
 
 ## Install and offline (PWA)
 

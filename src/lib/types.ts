@@ -21,6 +21,9 @@ export interface Note {
   actionsDone?: string[]
   actionsAdded?: string[]
   actionsHidden?: string[]
+  /** Goal links set by hand, as "signalId:pointKey" (see lib/goals.ts): linked, or unlinked (wins over tags and keywords). */
+  goalsAdded?: string[]
+  goalsHidden?: string[]
   /** Optional time spent, in minutes. */
   minutes?: number
   createdAt: number
@@ -47,6 +50,35 @@ export interface Settings {
   theme: "system" | "light" | "dark"
   /** Spot follow-ups in note points automatically (free, on the device). Hand-marked points count either way. */
   autoActions: boolean
+  /** First day of the quarter the goals are measured for (YYYY-MM-DD), or "" for automatic: the current quarter, or the next one in its last month. */
+  goalQuarter: string
+  /** Count goal evidence from notes written before the goal quarter started. */
+  goalBackfill: boolean
+}
+
+/** One measurable piece of a goal: what counts as one piece of evidence, and how many the quarter needs. */
+export interface Signal {
+  id: ID
+  name: string
+  /** Pieces of evidence the quarter needs. */
+  target: number
+  /** Hashtag without "#": writing it in a point always links the point here. */
+  tag: string
+  /** Phrases that link a point automatically. "word*" matches any ending, "a & b" needs both. */
+  keywords: string[]
+}
+
+/** A goal to grow in over the quarter, e.g. a competency from a career framework. */
+export interface Goal {
+  id: ID
+  title: string
+  description: string
+  order: number
+  signals: Signal[]
+  /** Monthly self-rating, "YYYY-MM" -> 1 Not yet · 2 Emerging · 3 Consistent · 4 Beyond. */
+  ratings: Record<string, number>
+  createdAt: number
+  updatedAt: number
 }
 
 export interface AppData {
@@ -54,5 +86,6 @@ export interface AppData {
   projects: Record<ID, Project>
   notes: Record<ID, Note>
   reminders: Record<ID, Reminder>
+  goals: Record<ID, Goal>
   settings: Settings
 }

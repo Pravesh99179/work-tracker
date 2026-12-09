@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-export const ROUTES = ["today", "calendar", "actions", "summary", "projects", "reminders"] as const
+export const ROUTES = ["today", "calendar", "actions", "goals", "summary", "projects", "reminders"] as const
 export type Route = (typeof ROUTES)[number]
 
 const read = (): Route => {

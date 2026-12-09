@@ -10,7 +10,7 @@ Every interaction in the app, where it lives, and how it behaves.
 | **Bottom sheets (phones, < 768px)** | Every dialog (composer, Settings), every dropdown/popover (date picker, project colour) and the calendar day panel slide up from the bottom, full width, with a grab handle. **Drag the handle down** to move the sheet with your finger: let go past ~96px, or flick, to close; otherwise it springs back. Tapping the dimmed backdrop, the ✕ or `Escape` also closes. Dropdowns as sheets get a title ("Pick a day", "Project colour"). A sheet opened from inside another (the date picker in the composer) stacks on top and closes on its own. The project-title suggestions stay the browser's native list. |
 | **`N` key** | Opens the composer, unless you are typing in a field or another dialog is open. Tooltip on the button shows the shortcut. |
 | **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
-| **Badges** | Red count on Today = missed workdays; on Reminders = due reminders. On phones, a red dot. |
+| **Badges** | Red count on Today = missed workdays; on Reminders = due reminders; on Goals = goals with no evidence for 3+ weeks in the goal quarter. On phones, a red dot. |
 | **Toasts** | Bottom centre. Save confirmations, Undo after deletes, reminder alerts with **Done**, the daily nudge with **Add notes**. |
 | **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Find action items automatically** (on by default), sync sign-in (password, or email code as fallback) and Set password, Export backup (downloads JSON), Import backup. |
 | **Install** | Safari **Share → Add to Home Screen** (or the browser's install prompt on Android/desktop) adds the lime "W" icon. The installed app opens full-screen on Today and loads offline after the first visit. |
@@ -57,6 +57,8 @@ You sign in once per browser (the session is remembered and refreshes itself). T
 ## Note cards
 
 - Hover (desktop) reveals Edit and Delete; on touch screens they are always visible.
+- Under each point, small **goal chips** show which goals it counts toward. A dashed chip means the point is still an open action item and counts once it's done.
+- Each point has a **target toggle** (before the to-do toggle): filled when the point is linked, hover-revealed otherwise (always visible on touch). Tap it for **Counts toward**, a checklist of every goal's signals (a bottom sheet on phones). Ticking links the point by hand; unticking removes a wrong match and keeps it off, even if a keyword or #tag would match.
 - Each point has a to-do toggle on the right. On an action item it shows as a lime circle (a check once done); on other points it is muted, appears on hover on desktop and is always visible on touch. Tap it to mark a point as an action item or take it off the list.
 - Open action items show as a lime pill ("2 action items") that opens the Actions tab.
 - **Edit** opens the composer pre-filled; **Update note** saves.
@@ -81,6 +83,20 @@ You sign in once per browser (the session is remembered and refreshes itself). T
 - **✕** (on hover on desktop, always on touch) removes a wrong item; it stays off even if you edit and save the note again. The to-do toggle on the note card brings it back.
 - The line under each item ("from notes on Mon 7 Dec") opens the source note in the composer.
 - Empty state gives an example point and how to mark one by hand.
+
+## Goals
+
+- **Starts with your framework.** The Goals tab (between Actions and Summary) opens with the 10 PD2 design competencies, two measurable signals each, and suggested targets. Everything is editable.
+- **Linked automatically, for free.** Every point you save is checked against each signal: write its **#tag** ("Fixed misaligned spacing on export, verified on staging #debt") or use one of its keywords ("Customer call with Acme", "Decided to drop bulk edit, trade-off: speed"). A point links to at most two signals by keywords; #tags and hand links have no limit. It runs on the device, offline. Older notes are linked too.
+- **Evidence, not plans.** "Need to interview 3 users #customer" shows a dashed chip and counts once you tick it off on the Actions tab.
+- **Quarter stepper** ‹ Q1 2027 › goes up to one quarter ahead. Stepping to the current or next quarter makes it the **goal quarter** (the badge and rating prompts follow it); earlier quarters are view-only. In a quarter's last month the next quarter is picked by default.
+- **Count notes from before the quarter** (on by default) includes earlier notes, marked "(before quarter)" and shown as a separate "Before" bar.
+- **Hero**: % of targets reached (counts up), signals met, pieces of evidence, how much of the quarter has gone, and a bar per week (this week in lime).
+- **How did {month} go?** From the 22nd of a month to the 5th of the next, a card asks for a 1–4 self-rating per goal (1 Not yet · 2 Emerging · 3 Consistent · 4 Beyond), and a banner on the other tabs links here with **Rate now**. Tap the selected number again to clear it.
+- **Needs attention** lists goals that are behind pace or have had no evidence for 3+ weeks.
+- **Goals accordion**: each goal shows a progress bar, its pace (Target met / On pace / Behind / Not started) and %. Open it for the description, each signal's `count/target` and evidence by date (tap a line to open the note; **✕** says it doesn't count), the three months' self-ratings (future months disabled) and **Edit goal and signals**.
+- **New goal / Edit goal** opens a dialog (bottom sheet on phones): title, what good looks like, and signals with a name, target, #tag and comma-separated keywords (`word*` matches any ending, `a & b` needs both). Saving re-links all notes at once. **Delete goal** shows Undo. **Restore starting goals** appears when any were deleted.
+- **Copy report** copies plain text for an appraisal: overall %, strongest and behind goals, then each goal with pace, rating trend, signal counts and every evidence point with date and project.
 
 ## Quarter summary
 
@@ -122,6 +138,8 @@ Easing tokens: `--ease-spring` `cubic-bezier(.34,1.56,.64,1)` (slight overshoot,
 | Streak flame, missed-days icon | Wiggle once when shown |
 | Badges, selected time chip, Actions empty-state icon | `pop`: scale in from 60% |
 | Action items | `rise` when they appear, line-through when done |
+| Goal chips | `pop` when a point gets linked |
+| Goal progress bars, weekly bars | Width/height transition, 700ms (`Progress` uses its own transition) |
 | Bullet dot in points editor | Grows and turns lime once the point has text |
 | KPI and hero numbers | Count up from the previous value, 700ms cubic ease-out |
 | Quarter ring | Lime gradient stroke, offset transition 1s |

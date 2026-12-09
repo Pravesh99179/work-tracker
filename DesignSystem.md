@@ -111,6 +111,10 @@ App components:
 | `PocInput` | native input | Tag input with colour dots and suggestion chips |
 | `ProjectPicker` | input + datalist | Recent-project chips, "New project" badge |
 | `NoteCard` | Button | Project dot + title, bullets, POC avatars, time, hover actions (Edit, Delete). Each point has a trailing to-do toggle (28px on phones, 24px on desktop): `bg-primary/25` when the point is an action item, muted and hover-revealed otherwise. Open action items show as a `bg-primary/25` pill linking to `#actions` |
+| `GoalChips` | – | Small `rounded-full bg-secondary` pills under a note point, a target icon and the goal's short name (title up to the first `,` or `&`), `animate-pop`. Dashed outline instead of a fill while the point is still an open action item |
+| `GoalPicker` | Popover, Checkbox | Target toggle next to the to-do toggle on each point (same sizes; `bg-secondary` when linked, hover-revealed otherwise). Opens "Counts toward": goals as eyebrow headings with a checkbox row per signal and its `#tag` in mono |
+| `GoalEditor` | Dialog, Input, Textarea | Goal title and description, then one `bg-surface rounded-2xl` box per signal (name, target, `#tag` in mono, keywords). Delete goal in destructive ghost, with Undo |
+| `GoalsView` | Card, Accordion, Progress, ToggleGroup | Quarter stepper (one quarter ahead allowed), backfill checkbox, New goal, Copy report. Hero card (`bg-hero hero-glow lift`): % of targets with `CountUp`, then evidence-per-week bars in `bg-hero-foreground/35`, the current week in `bg-primary` ("you are here"), a wider `bg-hero-foreground/15` bar for evidence before the quarter. Rating card on `bg-accent/70`. "Needs attention" row in destructive tint. Goals accordion: title, `Progress` bar, pace pill (Target met = lime, On pace = secondary, Behind = destructive outline, Not started = muted), %. Inside: signals with `count/target`, a thin `Progress`, the evidence timeline (`border-l`, mono date, project dot) and a self-rating row of 1–4 pill toggles (selected = lime) |
 | `MonthCalendar` | Button, Sheet | Project chips per day (desktop) / dots (mobile), day sheet |
 | `Alerts` | Button | Due reminder rows and missed-day pills |
 | `CountUp` | – | Eased number animation |
@@ -121,9 +125,10 @@ App components:
 ## Layout
 
 - **≥ 768px:** fixed 248px sidebar (tilted lime "W" logo, nav pills with the active one in lime, badges, Settings at the bottom) and content column.
-- **< 768px:** sidebar hidden; bottom tab bar with 6 items (active icon sits in a lime pill), blur backdrop, safe-area padding; calendar shows dots instead of labels. **Every dialog and dropdown is a bottom sheet** (rule in CLAUDE.md): `DialogContent` switches to the `BOTTOM_SHEET` shape with a grab handle, and `Popover` renders as a Radix Dialog bottom sheet headed by its `title` (same Root/Trigger/Content API, so callers don't branch). Touch targets inside sheets grow (project colour swatches 44px).
+- **< 768px:** sidebar hidden; bottom tab bar with 7 items (active icon sits in a 44px lime pill; items can shrink and labels truncate, 10.5px), blur backdrop, safe-area padding; calendar shows dots instead of labels. **Every dialog and dropdown is a bottom sheet** (rule in CLAUDE.md): `DialogContent` switches to the `BOTTOM_SHEET` shape with a grab handle, and `Popover` renders as a Radix Dialog bottom sheet headed by its `title` (same Root/Trigger/Content API, so callers don't branch). Touch targets inside sheets grow (project colour swatches 44px).
 - **Today:** `lg` two columns: composer (left, spans two rows) | hero + This week (right), then notes grid, then the full-bleed `DayScene` strip (168px tall).
 - **Summary:** KPI row (2 → 4 columns), then projects accordion | POCs list.
+- **Goals:** toolbar, hero (stat | weekly bars, stacked on phones), optional rating and attention rows, then the goals accordion in one card.
 - Every grid uses `grid-cols-1` on mobile and `min-w-0` on cards so long text truncates instead of widening the page.
 
 ## App icon

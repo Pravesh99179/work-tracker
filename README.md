@@ -19,6 +19,7 @@ npm run preview  # serve the production build
 - **Calendar**: each day is marked automatically with the projects you wrote notes for; missed workdays get a dashed red outline. Tap a day to read or add its notes.
 - **Missed-day prompts**: yesterday and any workday in the last two weeks with no notes show at the top, one tap to fill in, ✕ to mark as a day off.
 - **Action items**: follow-ups in your notes ("need to…", "send X by Friday", or a point starting with `[ ]`) are collected on the **Actions** tab automatically. Free and offline: no AI, it runs on the device.
+- **Goals**: quarterly goals with measurable signals and targets (starts with the PD2 design competencies). Every point you log counts toward a goal automatically from keywords or a `#tag`, free and on the device. Monthly self-ratings, a weekly evidence chart, a warning after 3 quiet weeks, and a copyable progress report with the evidence for each goal.
 - **Reminders**: one-off reminders plus a daily nudge (default 18:00) on workdays with no notes. Browser notifications while the app is open.
 - **Quarter summary**: days and time per project, POCs per project, every point grouped by date, POC league table, Jan–Dec or Apr–Mar (FY) quarters, one-click copy as text.
 - **Projects**: colour, rename, archive, stats.
@@ -38,6 +39,8 @@ Sync uses [Supabase](https://supabase.com)'s free tier (Postgres, email sign-in,
 4. Copy `.env.example` to `.env.local` and fill in **Project URL** and the **anon / publishable key** from **Project Settings → API**. Both are safe to ship in the browser; row-level security keeps each user's rows private.
 5. This is a personal app, so the sign-in form never creates accounts. Create yours in **Authentication → Users → Add user** (email + password, tick **Auto confirm**), and turn off **Allow new users to sign up** under **Authentication → Sign In / Providers** so nobody else can register.
 6. Restart `npm run dev`, open **Settings** and sign in with that email and password. Already have an account from the old email-link sign-in? Use **Email me a code** once, then **Set or change password**.
+
+**Set up before goals existed?** Run the two `alter table` lines near the top of [`supabase/schema.sql`](./supabase/schema.sql) once, so the table accepts goals. Until then notes keep syncing and Settings shows "goals need a database update".
 
 Each browser signs in once and stays signed in. The first sign-in on a device uploads what is already in that browser. Sign in on other devices with the same email and password and the data merges. When you deploy, set the same two variables in your host's build settings.
 

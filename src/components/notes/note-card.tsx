@@ -3,6 +3,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { fmtDayLong, fmtMinutes } from "@/lib/dates"
 import { actionKey, isAction, noteActions } from "@/lib/actions"
+import { pointLinks } from "@/lib/goals"
+import { GoalChips, GoalPicker } from "@/components/goals/point-goals"
 import { deleteNote, restoreNote, setPointAction, useStore } from "@/lib/store"
 import type { Note } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -14,6 +16,7 @@ export function NoteCard({ note, showDate, className }: { note: Note; showDate?:
   const project = useStore((s) => s.projects[note.projectId])
   const { open } = useComposer()
   const auto = useStore((s) => s.settings.autoActions)
+  const goals = useStore((s) => s.goals)
   const actions = noteActions(note, auto)
   const openActions = actions.filter((a) => !a.done).length
   const remove = () => {
@@ -40,9 +43,14 @@ export function NoteCard({ note, showDate, className }: { note: Note; showDate?:
         {note.points.map((p, i) => {
           const action = isAction(note, p, auto)
           const done = action && !!note.actionsDone?.includes(actionKey(p))
+          const links = pointLinks(goals, note, p)
           return (
             <li key={i} className="group/pt relative flex items-start gap-2 before:absolute before:top-2.5 before:-left-3 before:size-1 before:rounded-full before:bg-muted-foreground/60">
-              <span className="min-w-0 flex-1">{p}</span>
+              <span className="min-w-0 flex-1">
+                {p}
+                <GoalChips links={links} pending={action && !done} />
+              </span>
+              <GoalPicker note={note} point={p} links={links} />
               <button
                 type="button"
                 aria-pressed={action}

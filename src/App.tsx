@@ -9,6 +9,7 @@ import { useRoute } from "@/hooks/use-route"
 import { useThemeClass } from "@/hooks/use-theme"
 import { ActionsView } from "@/views/actions-view"
 import { CalendarView } from "@/views/calendar-view"
+import { GoalsView } from "@/views/goals-view"
 import { ProjectsView } from "@/views/projects-view"
 import { RemindersView } from "@/views/reminders-view"
 import { SummaryView } from "@/views/summary-view"
@@ -25,6 +26,7 @@ function Views() {
       {route === "today" && <TodayView />}
       {route === "calendar" && <CalendarView />}
       {route === "actions" && <ActionsView />}
+      {route === "goals" && <GoalsView />}
       {route === "summary" && <SummaryView />}
       {route === "projects" && <ProjectsView />}
       {route === "reminders" && <RemindersView />}

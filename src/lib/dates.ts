@@ -58,3 +58,5 @@ export const inRange = (day: string, from: Date, to: Date) => {
   const d = parseDay(day)
   return d >= from && d < to
 }
+/** Whole months from a to b (both firsts of a month), e.g. a quarter apart = 3. */
+export const monthsBetween = (a: Date, b: Date) => (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()
