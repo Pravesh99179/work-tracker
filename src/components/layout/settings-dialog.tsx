@@ -219,13 +219,11 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             </ToggleGroup>
           </div>
           <div className="flex items-start gap-3">
-            <Checkbox id="auto-tidy" checked={settings.autoTidy} onCheckedChange={(c) => updateSettings({ autoTidy: !!c })} className="mt-0.5 size-5 rounded-md" />
+            <Checkbox id="auto-actions" checked={settings.autoActions} onCheckedChange={(c) => updateSettings({ autoActions: !!c })} className="mt-0.5 size-5 rounded-md" />
             <div className="space-y-0.5">
-              <Label htmlFor="auto-tidy">Tidy points with Claude</Label>
+              <Label htmlFor="auto-actions">Find action items automatically</Label>
               <p className="text-sm text-muted-foreground">
-                {syncConfigured
-                  ? "After you save, Claude rewrites your points to be clear and lists follow-ups on the Actions tab. Needs sign-in; your original wording is kept."
-                  : "Needs cloud sync set up (see README)."}
+                Points like “need to…”, “follow up with…” or “send X by Friday” go to the Actions tab. Free and private: it runs on this device. Points starting with [ ] or TODO always count.
               </p>
             </div>
           </div>

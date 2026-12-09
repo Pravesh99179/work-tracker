@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react"
+import { actionKey, pruneActionState } from "./actions"
 import { nextProjectColor } from "./colors"
 import type { AppData, ID, Note, Project, Reminder, Settings } from "./types"
 
@@ -9,7 +10,7 @@ import type { AppData, ID, Note, Project, Reminder, Settings } from "./types"
  */
 export const STORAGE_KEY = "work-tracker:v1"
 
-export const defaultSettings = (): Settings => ({ quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system", autoTidy: true })
+export const defaultSettings = (): Settings => ({ quarterStartMonth: 0, daysOff: [], nudgeAt: "18:00", theme: "system", autoActions: true })
 
 const empty = (): AppData => ({
   version: 1,
@@ -108,32 +109,47 @@ export function updateProject(id: ID, patch: Partial<Project>) {
 }
 
 /* ---------- notes ---------- */
-export const samePoints = (a: string[], b: string[]) => a.length === b.length && a.every((p, i) => p === b[i])
-
 export type NoteInput =Pick<Note, "projectId" | "date" | "points" | "pocs" | "minutes">
 
 export function saveNote(input: NoteInput, id?: ID): Note {
   const now = Date.now()
   const prev = id ? state.notes[id] : undefined
-  const note: Note = { ...input, id: id ?? uid(), createdAt: prev?.createdAt ?? now, updatedAt: now }
-  if (prev?.actions) note.actions = prev.actions
-  // The original wording only stays meaningful while the points are the rewrite it belongs to.
-  if (prev?.rawPoints && samePoints(prev.points, input.points)) note.rawPoints = prev.rawPoints
+  // Keep action-item state (done / added / hidden) for points that are still there.
+  const note = pruneActionState({
+    ...input,
+    id: id ?? uid(),
+    createdAt: prev?.createdAt ?? now,
+    updatedAt: now,
+    actionsDone: prev?.actionsDone,
+    actionsAdded: prev?.actionsAdded,
+    actionsHidden: prev?.actionsHidden,
+  })
   set({ ...state, notes: { ...state.notes, [note.id]: note } })
   return note
 }
 /** Change part of a note and bump updatedAt so sync treats it as the newest edit. */
-export function patchNote(id: ID, patch: Partial<Omit<Note, "id" | "createdAt" | "updatedAt">>): Note | undefined {
+function patchNote(id: ID, patch: Partial<Note>) {
   const prev = state.notes[id]
-  if (!prev) return undefined
-  const note: Note = { ...prev, ...patch, updatedAt: Date.now() }
-  set({ ...state, notes: { ...state.notes, [id]: note } })
-  return note
+  if (!prev) return
+  set({ ...state, notes: { ...state.notes, [id]: pruneActionState({ ...prev, ...patch, updatedAt: Date.now() }) } })
 }
-export function setActionDone(noteId: ID, actionId: ID, done: boolean) {
+const withKey = (list: string[] | undefined, key: string, on: boolean) => (on ? [...new Set([...(list ?? []), key])] : (list ?? []).filter((k) => k !== key))
+
+/** Tick or untick an action item (identified by its point's key, see lib/actions.ts). */
+export function setActionDone(noteId: ID, key: string, done: boolean) {
   const note = state.notes[noteId]
-  if (!note?.actions) return
-  patchNote(noteId, { actions: note.actions.map((a) => (a.id === actionId ? { ...a, done } : a)) })
+  if (note) patchNote(noteId, { actionsDone: withKey(note.actionsDone, key, done) })
+}
+/** Mark a point as an action item by hand, or take it off the list (also hides an automatic match). */
+export function setPointAction(noteId: ID, point: string, on: boolean) {
+  const note = state.notes[noteId]
+  if (!note) return
+  const key = actionKey(point)
+  patchNote(noteId, {
+    actionsAdded: withKey(note.actionsAdded, key, on),
+    actionsHidden: withKey(note.actionsHidden, key, !on),
+    ...(on ? {} : { actionsDone: withKey(note.actionsDone, key, false) }),
+  })
 }
 export function deleteNote(id: ID): Note | undefined {
   const { [id]: removed, ...rest } = state.notes

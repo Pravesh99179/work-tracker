@@ -106,11 +106,11 @@ App components:
 | Component | Built from | Notes |
 |---|---|---|
 | `NoteComposer` | Button, Popover + Calendar | Project picker, points editor, POC tags, date chip, optional time chips |
+| `ActionsView` | Card, Checkbox, Button | One card per project (project dot in the header) with open action items as checkbox rows like Reminders, a hover ✕ to remove; a collapsible **Done** card; lime `animate-pop` icon tile in the empty state |
 | `PointsEditor` | native inputs | Bullet list editing (see Interactions.md) |
 | `PocInput` | native input | Tag input with colour dots and suggestion chips |
 | `ProjectPicker` | input + datalist | Recent-project chips, "New project" badge |
-| `NoteCard` | Button | Project dot + title, bullets, POC avatars, time, hover actions (✨ Tidy, Edit, Delete). A tidied note shows a muted "Tidied by Claude · Show original" line; open action items show as a `bg-primary/25` pill linking to `#actions` |
-| `ActionsView` | Card, Checkbox | One card per project (project dot in the header) with open action items as checkbox rows like Reminders; a collapsible **Done** card; lime `animate-pop` icon tile in the empty state |
+| `NoteCard` | Button | Project dot + title, bullets, POC avatars, time, hover actions (Edit, Delete). Each point has a trailing to-do toggle (28px on phones, 24px on desktop): `bg-primary/25` when the point is an action item, muted and hover-revealed otherwise. Open action items show as a `bg-primary/25` pill linking to `#actions` |
 | `MonthCalendar` | Button, Sheet | Project chips per day (desktop) / dots (mobile), day sheet |
 | `Alerts` | Button | Due reminder rows and missed-day pills |
 | `CountUp` | – | Eased number animation |

@@ -1,56 +1,58 @@
 import { useState } from "react"
-import { ListTodo, Sparkles } from "lucide-react"
+import { ListTodo, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ProjectDot } from "@/components/shared/poc-avatars"
 import { useComposer } from "@/components/notes/composer-context"
+import { noteActions, type ActionRow } from "@/lib/actions"
 import { SLATE } from "@/lib/colors"
 import { fmtDayLong } from "@/lib/dates"
-import { setActionDone, useData } from "@/lib/store"
-import { syncConfigured, useSyncStatus } from "@/lib/sync"
-import type { ActionItem, Note, Project } from "@/lib/types"
+import { setActionDone, setPointAction, useData } from "@/lib/store"
+import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-interface Row {
-  action: ActionItem
-  note: Note
-}
-
-/** Action items Claude pulled out of note points, grouped by project, newest note first. */
+/** Follow-ups found in note points (free, on the device), grouped by project, newest note first. */
 export function ActionsView() {
   const data = useData()
-  const sync = useSyncStatus()
   const { open } = useComposer()
   const [showDone, setShowDone] = useState(false)
+  const auto = data.settings.autoActions
 
-  const rows: Row[] = Object.values(data.notes)
+  const rows: ActionRow[] = Object.values(data.notes)
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
-    .flatMap((note) => (note.actions ?? []).map((action) => ({ action, note })))
-  const openRows = rows.filter((r) => !r.action.done)
-  const doneRows = rows.filter((r) => r.action.done)
+    .flatMap((note) => noteActions(note, auto))
+  const openRows = rows.filter((r) => !r.done)
+  const doneRows = rows.filter((r) => r.done)
 
-  const groups = new Map<string, Row[]>()
+  const groups = new Map<string, ActionRow[]>()
   for (const r of openRows) groups.set(r.note.projectId, [...(groups.get(r.note.projectId) ?? []), r])
 
-  const item = ({ action, note }: Row, project?: Project) => (
-    <div key={action.id} className="group flex animate-rise items-start gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-accent/40">
-      <Checkbox checked={action.done} onCheckedChange={(c) => setActionDone(note.id, action.id, !!c)} className="mt-0.5 size-5 rounded-md" aria-label="Done" />
+  const item = (row: ActionRow, project?: Project) => (
+    <div key={`${row.note.id}:${row.key}`} className="group flex animate-rise items-start gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-accent/40">
+      <Checkbox checked={row.done} onCheckedChange={(c) => setActionDone(row.note.id, row.key, !!c)} className="mt-0.5 size-5 rounded-md" aria-label="Done" />
       <div className="min-w-0 flex-1">
-        <div className={cn("font-medium transition-colors", action.done && "text-muted-foreground line-through")}>{action.text}</div>
-        <button type="button" onClick={() => open({ note })} className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-          {project ? `${project.name} · ` : ""}from notes on {fmtDayLong(note.date)}
+        <div className={cn("font-medium transition-colors", row.done && "text-muted-foreground line-through")}>{row.text}</div>
+        <button type="button" onClick={() => open({ note: row.note })} className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+          {project ? `${project.name} · ` : ""}from notes on {fmtDayLong(row.note.date)}
         </button>
       </div>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Not an action item"
+        title="Not an action item"
+        className="md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
+        onClick={() => setPointAction(row.note.id, row.text, false)}
+      >
+        <X />
+      </Button>
     </div>
   )
 
-  const hint = !syncConfigured
-    ? "Action items come from Claude, which needs cloud sync set up (see README)."
-    : !sync.email
-      ? "Sign in under Settings so Claude can tidy your points and find action items."
-      : !data.settings.autoTidy
-        ? "Auto-tidy is off in Settings. Use the ✨ button on a note to tidy it."
-        : "Save a note and Claude will list its follow-ups here."
+  const hint = auto
+    ? "Write a point like “Send the deck to Priya by Friday”, or start one with [ ] or TODO, and it shows up here."
+    : "Automatic detection is off in Settings. Start a point with [ ] or TODO, or tap the to-do icon on a point, to add one."
 
   return (
     <div className="space-y-5">
@@ -93,8 +95,8 @@ export function ActionsView() {
       )}
 
       {rows.length > 0 && (
-        <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-          <Sparkles className="size-3" /> Found by Claude in your notes. Tap the source to open the note.
+        <p className="text-center text-xs text-muted-foreground">
+          Found in your notes on this device. ✕ removes a wrong one; the to-do icon on any point adds one.
         </p>
       )}
     </div>

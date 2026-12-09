@@ -18,10 +18,10 @@ npm run preview  # serve the production build
 - **Add notes** (primary action, also on the `N` key): project title, bullet points, optional POCs, optional time.
 - **Calendar**: each day is marked automatically with the projects you wrote notes for; missed workdays get a dashed red outline. Tap a day to read or add its notes.
 - **Missed-day prompts**: yesterday and any workday in the last two weeks with no notes show at the top, one tap to fill in, ✕ to mark as a day off.
+- **Action items**: follow-ups in your notes ("need to…", "send X by Friday", or a point starting with `[ ]`) are collected on the **Actions** tab automatically. Free and offline: no AI, it runs on the device.
 - **Reminders**: one-off reminders plus a daily nudge (default 18:00) on workdays with no notes. Browser notifications while the app is open.
 - **Quarter summary**: days and time per project, POCs per project, every point grouped by date, POC league table, Jan–Dec or Apr–Mar (FY) quarters, one-click copy as text.
 - **Projects**: colour, rename, archive, stats.
-- **Tidy with Claude (optional)**: after you save, Claude rewrites your points into clear statements and collects follow-ups on the **Actions** tab. Needs cloud sync and an Anthropic API key on the server.
 - **Backup**: export/import JSON from Settings.
 - **Cloud sync (optional)**: sign in once per browser with your password (email code as fallback) to sync across devices through a free Supabase project.
 - **Install on your phone**: add it to your home screen; it opens full-screen and works offline.
@@ -44,17 +44,6 @@ Each browser signs in once and stays signed in. The first sign-in on a device up
 **Signing in by code (fallback).** If you forget your password, use **Email me a code**. In the app installed on an iPhone home screen, email links open in Safari, so use the code there rather than the link. Supabase's default email only has the link: in **Authentication → Emails → Magic Link**, add the code to the template, for example `<p>Or enter this code: {{ .Token }}</p>`.
 
 The built-in Supabase email sender allows only a few sign-in emails per hour. That is fine for one person; add your own SMTP under **Authentication → Emails** if you hit it.
-
-## Tidy points with Claude (optional)
-
-Needs cloud sync set up as above. The Anthropic API key is stored as a Supabase function secret, never in `.env.local`, so it is not shipped to the browser.
-
-1. Install the [Supabase CLI](https://supabase.com/docs/guides/cli) and run `supabase link --project-ref <your-project-ref>`.
-2. Create an API key in the [Claude Console](https://platform.claude.com) and run `supabase secrets set ANTHROPIC_API_KEY=<key>`.
-3. Deploy the function: `supabase functions deploy tidy-note`.
-4. Sign in to the app. New notes are tidied after you save; turn this off under **Settings → Tidy points with Claude**.
-
-Each tidy is one small Claude request (`claude-opus-5-5`, low effort), billed to your Anthropic account.
 
 ## Install on your iPhone
 

@@ -12,7 +12,7 @@ Every interaction in the app, where it lives, and how it behaves.
 | **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
 | **Badges** | Red count on Today = missed workdays; on Reminders = due reminders. On phones, a red dot. |
 | **Toasts** | Bottom centre. Save confirmations, Undo after deletes, reminder alerts with **Done**, the daily nudge with **Add notes**. |
-| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Tidy points with Claude** (on by default), sync sign-in (password, or email code as fallback) and Set password, Export backup (downloads JSON), Import backup. |
+| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Find action items automatically** (on by default), sync sign-in (password, or email code as fallback) and Set password, Export backup (downloads JSON), Import backup. |
 | **Install** | Safari **Share → Add to Home Screen** (or the browser's install prompt on Android/desktop) adds the lime "W" icon. The installed app opens full-screen on Today and loads offline after the first visit. |
 
 ## Adding notes (primary flow)
@@ -28,8 +28,6 @@ Every interaction in the app, where it lives, and how it behaves.
 4. **Date.** The date chip shows "Today". Tap it for a calendar popover; future days are disabled.
 5. **Time (optional).** "Add time (optional)" reveals preset chips: 15m, 30m, 1h, 2h, 4h, 8h. ✕ removes the time.
 6. **Save.** The **Save note** button (or `Ctrl/⌘ + Enter` in a bullet) saves, shows a toast like "Added to today · Payments revamp · 3 points", and clears the points for the next note. Save stays disabled until there is a title and at least one point.
-
-7. **Auto-tidy (when signed in).** Right after saving, Claude rewrites the points into clear, structured statements (keeping every fact, name and number) and lists any follow-ups as action items. The note updates in place a moment later with a toast "Points tidied · 2 action items on the Actions tab" and **Undo**. Editing a note re-tidies it only if the points changed. If you edit the note while Claude is working, your edit wins. Signed out, offline or on error, the note stays exactly as typed (an error toast offers **Retry**).
 
 Saving a note **marks the calendar automatically**: the day shows that project's chip and the week strip and heatmap counts update instantly.
 
@@ -59,8 +57,7 @@ You sign in once per browser (the session is remembered and refreshes itself). T
 ## Note cards
 
 - Hover (desktop) reveals Edit and Delete; on touch screens they are always visible.
-- **✨ Tidy** (when cloud sync is set up) runs Claude on that note on demand, with a loading toast. Useful for older notes or after turning auto-tidy back on.
-- A tidied note shows "Tidied by Claude · **Show original**". Show original swaps in the points as you typed them, with **Keep original** to restore them for good.
+- Each point has a to-do toggle on the right. On an action item it shows as a lime circle (a check once done); on other points it is muted, appears on hover on desktop and is always visible on touch. Tap it to mark a point as an action item or take it off the list.
 - Open action items show as a lime pill ("2 action items") that opens the Actions tab.
 - **Edit** opens the composer pre-filled; **Update note** saves.
 - **Delete** removes immediately and shows a toast with **Undo**.
@@ -77,10 +74,13 @@ You sign in once per browser (the session is remembered and refreshes itself). T
 
 ## Action items
 
-- The **Actions** tab (between Calendar and Summary) lists follow-ups Claude found in your notes, one card per project, newest notes first.
+- **Found automatically, for free.** After you save, points that read like a follow-up become action items: "Need to send the estimate to Priya", "Will share the notes tomorrow", "Waiting on design sign-off", "Send deck by Friday", "Check logs for 500s". Done work ("Sent the deck", "Fixed the bug") doesn't count. It runs on the device, so it works offline and costs nothing. Turn it off under **Settings → Find action items automatically**.
+- **Mark by hand.** Start a point with `[ ]`, `TODO`, `To do:`, `Action:` or `Follow-up:`, or tap the to-do toggle on a point in a note card. Hand-marked points count even with automatic detection off.
+- The **Actions** tab (between Calendar and Summary) lists open items, one card per project, newest notes first.
 - Tick the checkbox to mark one done; it moves to the **Done** card (collapsed, **Show N** to expand). Unticking brings it back.
+- **✕** (on hover on desktop, always on touch) removes a wrong item; it stays off even if you edit and save the note again. The to-do toggle on the note card brings it back.
 - The line under each item ("from notes on Mon 7 Dec") opens the source note in the composer.
-- Empty state explains what is missing: cloud sync not set up, not signed in, auto-tidy off, or simply nothing to do yet.
+- Empty state gives an example point and how to mark one by hand.
 
 ## Quarter summary
 

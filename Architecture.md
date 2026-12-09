@@ -16,7 +16,6 @@ Work Tracker is a local-first single-page app. All data lives in the browser and
 | Toasts | sonner | Undo actions and reminder alerts |
 | Sync (optional) | Supabase (`@supabase/supabase-js`) | Free Postgres + email/password auth (magic-link fallback) + realtime; row-level security per user |
 | Install / offline | Web app manifest + a hand-written service worker (`public/sw.js`), no plugin | "Add to Home Screen" on iPhone and Android; opens offline |
-| AI tidy (optional) | Claude (`claude-opus-5-5`) via a Supabase Edge Function using `@anthropic-ai/sdk` | Rewrites note points and extracts action items; the Anthropic key stays a server secret |
 
 ## Folder structure
 
@@ -29,7 +28,7 @@ src/
     types.ts               Data model (Project, Note, Reminder, Settings, AppData)
     store.ts               Local-first store: state, persistence, actions
     sync.ts                Optional Supabase sync: auth, change queue, pull/push, realtime
-    tidy.ts                Calls the tidy-note Edge Function, applies the rewrite, merges action items, Undo
+    actions.ts             Free on-device action-item detection: hand marks, phrases, deadlines, task verbs; derives the list per note
     insights.ts            Pure derivations: notes by day, missed days, streak, quarter summary, copy text
     dates.ts               Local date helpers, quarter maths (Jan or Apr start)
     colors.ts              Project palette, SLATE fallback, POC colours, initials
@@ -53,17 +52,15 @@ public/
   apple-touch-icon.png     180px home-screen icon for iOS; icon-192/512.png for the manifest (full-bleed lime "W", the OS rounds the corners)
 supabase/
   schema.sql               Table, trigger, RLS policy and realtime publication for sync
-  functions/tidy-note/     Edge Function (Deno): checks the user is signed in, asks Claude to rewrite points and list action items (structured JSON output)
 ```
 
 ## Data model
 
 ```ts
 Project  { id, name, color, archived, createdAt }
-Note     { id, projectId, date: "YYYY-MM-DD", points: string[], rawPoints?: string[], actions?: ActionItem[], pocs: string[], minutes?: number, createdAt, updatedAt }
-ActionItem { id, text, done }
+Note     { id, projectId, date: "YYYY-MM-DD", points: string[], pocs: string[], minutes?: number, actionsDone?: string[], actionsAdded?: string[], actionsHidden?: string[], createdAt, updatedAt }
 Reminder { id, text, due: "YYYY-MM-DDTHH:mm", projectId?, done, notified? }
-Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme, autoTidy: boolean }
+Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme, autoActions: boolean }
 AppData  { version: 1, projects, notes, reminders, settings }   // records keyed by id
 ```
 
@@ -102,20 +99,19 @@ Key decisions:
 
 Known limits: two devices that create a project with the same name while offline end up with two projects; client clocks decide conflicts.
 
-## AI tidy (optional)
+## Action items
 
-Turns quick jottings into clear points and finds follow-ups. It needs cloud sync configured and the user signed in, because the call goes through the `tidy-note` Supabase Edge Function. The Anthropic key is a function secret (`supabase secrets set ANTHROPIC_API_KEY=...`), never a `VITE_*` variable.
+Follow-ups are found for free on the device (`src/lib/actions.ts`): no AI, no network, works offline.
 
-- **Save first, tidy after.** The composer saves the note as typed, then `tidyNote()` runs in the background when `settings.autoTidy` is on and the points changed. Offline, signed out or on error, the note simply stays as typed.
-- **The function** rejects requests without a signed-in user (the anon key alone is not enough), caps input at 60 points / 12,000 characters, and calls `claude-opus-5-5` at `effort: "low"` with a JSON-schema structured output `{ points: string[], actions: string[] }`. It opts into server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).
-- **Applying the result.** If the note was edited or deleted while Claude worked, the result is dropped. Otherwise `points` is replaced, the typed version is kept in `rawPoints` (cleared when the user edits the points), and `actions` are merged: items with the same text keep their id and done state, finished items are kept, open ones that disappeared are dropped.
-- **Sync.** `rawPoints` and `actions` are part of the note record, so they sync with it. Ticking an action bumps the note's `updatedAt`.
+- **Derived, never stored as records.** Like the calendar, the action list is computed from note points on every render (`noteActions(note, auto)`), so old notes get action items too and nothing can drift. A note keeps only three small lists of *point keys* (lower-case text without the hand mark): `actionsDone`, `actionsAdded` (marked by hand), `actionsHidden` (removed from the list). They sync with the note. `saveNote` and the action setters prune keys whose point no longer exists; editing a point's text makes it a new item.
+- **Is a point an action item?** Hidden always wins. Otherwise yes when it starts with a hand mark (`[ ]`, `TODO`, `To do:`, `Action:`, `AI:`, `Follow-up:`) or is in `actionsAdded`. Otherwise, when `settings.autoActions` is on, the detector decides: open phrases ("need to", "will", "I'll", "waiting on", "pending", "follow up", "next steps", "TBD" ...), deadline hints ("by Friday", "before EOD", "due 12th", "tomorrow"), or an instruction-style first word ("Send", "Ask", "Check", "Set up" ...). Words that are often nouns ("Release", "Update", "Review", "Call" ...) count only when an object follows ("Update the README", not "Update on the migration"). Past tense never matches.
+- **Store actions.** `setActionDone(noteId, key, done)` and `setPointAction(noteId, point, on)` patch the note and bump `updatedAt`, so sync treats them as the newest edit.
 
 ## Install and offline (PWA)
 
 - `index.html` links `manifest.webmanifest` and `apple-touch-icon.png` and sets the `apple-mobile-web-app-*` meta tags (status bar style `default`, so content never sits under the status bar).
 - `main.tsx` registers `sw.js` at `BASE_URL` in production builds only; dev never has a service worker.
-- `sw.js` handles same-origin GETs only. Page loads are network first and fall back to the cached shell (`./`), so a deploy is picked up on the next online load. Files under `/assets/` (hashed names) are cache first; other files (icons, manifest) are served from cache and refreshed in the background. Supabase, Edge Functions and the Fontshare font are never cached (the sans falls back to `system-ui` offline). Bump `CACHE` in `sw.js` to drop every old cache.
+- `sw.js` handles same-origin GETs only. Page loads are network first and fall back to the cached shell (`./`), so a deploy is picked up on the next online load. Files under `/assets/` (hashed names) are cache first; other files (icons, manifest) are served from cache and refreshed in the background. Supabase and the Fontshare font are never cached (the sans falls back to `system-ui` offline). Bump `CACHE` in `sw.js` to drop every old cache.
 - On iOS the installed app's `localStorage` is separate from Safari's; data arrives by signing in to sync or importing a backup.
 
 ## Routing

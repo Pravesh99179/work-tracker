@@ -9,13 +9,6 @@ export interface Project {
   createdAt: number
 }
 
-/** A follow-up pulled out of a note's points, shown on the Actions tab. */
-export interface ActionItem {
-  id: ID
-  text: string
-  done: boolean
-}
-
 /** One note for one project on one day. Time is optional by design. */
 export interface Note {
   id: ID
@@ -23,11 +16,11 @@ export interface Note {
   /** Local calendar day, YYYY-MM-DD. */
   date: string
   points: string[]
-  /** The points exactly as typed, kept when Claude has rewritten `points`, so the rewrite can be undone. */
-  rawPoints?: string[]
-  /** Follow-ups Claude found in the points. */
-  actions?: ActionItem[]
   pocs: string[]
+  /** Action-item state, as point keys (see lib/actions.ts): ticked off, marked by hand, removed from the list. */
+  actionsDone?: string[]
+  actionsAdded?: string[]
+  actionsHidden?: string[]
   /** Optional time spent, in minutes. */
   minutes?: number
   createdAt: number
@@ -52,8 +45,8 @@ export interface Settings {
   /** Daily nudge time, HH:mm, or "" for off. */
   nudgeAt: string
   theme: "system" | "light" | "dark"
-  /** Rewrite points with Claude after saving (needs cloud sign-in). */
-  autoTidy: boolean
+  /** Spot follow-ups in note points automatically (free, on the device). Hand-marked points count either way. */
+  autoActions: boolean
 }
 
 export interface AppData {
