@@ -23,7 +23,7 @@ npm run preview  # serve the production build
 - **Projects**: colour, rename, archive, stats.
 - **Tidy with Claude (optional)**: after you save, Claude rewrites your points into clear statements and collects follow-ups on the **Actions** tab. Needs cloud sync and an Anthropic API key on the server.
 - **Backup**: export/import JSON from Settings.
-- **Cloud sync (optional)**: sign in with an email link or code to sync across devices through a free Supabase project.
+- **Cloud sync (optional)**: sign in once per browser with your password (email code as fallback) to sync across devices through a free Supabase project.
 - **Install on your phone**: add it to your home screen; it opens full-screen and works offline.
 
 Data is stored in the browser's `localStorage`. Cloud sync is off until you configure it.
@@ -36,11 +36,12 @@ Sync uses [Supabase](https://supabase.com)'s free tier (Postgres, email sign-in,
 2. In **SQL Editor**, run [`supabase/schema.sql`](./supabase/schema.sql).
 3. In **Authentication → URL Configuration**, set **Site URL** to where the app runs (for example `http://localhost:5173`) and add any other URLs (your deployed site) under **Redirect URLs**.
 4. Copy `.env.example` to `.env.local` and fill in **Project URL** and the **anon / publishable key** from **Project Settings → API**. Both are safe to ship in the browser; row-level security keeps each user's rows private.
-5. Restart `npm run dev`, open **Settings**, enter your email and open the sign-in link on the same device.
+5. This is a personal app, so the sign-in form never creates accounts. Create yours in **Authentication → Users → Add user** (email + password, tick **Auto confirm**), and turn off **Allow new users to sign up** under **Authentication → Sign In / Providers** so nobody else can register.
+6. Restart `npm run dev`, open **Settings** and sign in with that email and password. Already have an account from the old email-link sign-in? Use **Email me a code** once, then **Set or change password**.
 
-The first sign-in on a device uploads what is already in that browser. Sign in on other devices with the same email and the data merges. When you deploy, set the same two variables in your host's build settings.
+Each browser signs in once and stays signed in. The first sign-in on a device uploads what is already in that browser. Sign in on other devices with the same email and password and the data merges. When you deploy, set the same two variables in your host's build settings.
 
-**Signing in by code.** The app installed on an iPhone home screen keeps its own storage, and email links open in Safari, so there you sign in with the code from the email instead. Supabase's default email only has the link: in **Authentication → Emails → Magic Link**, add the code to the template, for example `<p>Or enter this code: {{ .Token }}</p>`.
+**Signing in by code (fallback).** If you forget your password, use **Email me a code**. In the app installed on an iPhone home screen, email links open in Safari, so use the code there rather than the link. Supabase's default email only has the link: in **Authentication → Emails → Magic Link**, add the code to the template, for example `<p>Or enter this code: {{ .Token }}</p>`.
 
 The built-in Supabase email sender allows only a few sign-in emails per hour. That is fine for one person; add your own SMTP under **Authentication → Emails** if you hit it.
 
@@ -59,7 +60,7 @@ Each tidy is one small Claude request (`claude-opus-5-5`, low effort), billed to
 
 Deploy the app first (any static host over HTTPS; see Build and deploy in [Architecture.md](./Architecture.md)). Then on the iPhone, open the site in Safari, tap **Share → Add to Home Screen**. It opens full-screen, without the browser bar, and loads offline.
 
-The installed app has its own storage, separate from Safari. To bring your data across, sign in to sync inside the installed app (by code, see above), or use Export/Import backup.
+The installed app has its own storage, separate from Safari. To bring your data across, sign in to sync inside the installed app (with your password), or use Export/Import backup.
 
 ## Docs
 

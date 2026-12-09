@@ -12,7 +12,7 @@ Every interaction in the app, where it lives, and how it behaves.
 | **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
 | **Badges** | Red count on Today = missed workdays; on Reminders = due reminders. On phones, a red dot. |
 | **Toasts** | Bottom centre. Save confirmations, Undo after deletes, reminder alerts with **Done**, the daily nudge with **Add notes**. |
-| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Tidy points with Claude** (on by default), sync sign-in, Export backup (downloads JSON), Import backup. |
+| **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Tidy points with Claude** (on by default), sync sign-in (password, or email code as fallback) and Set password, Export backup (downloads JSON), Import backup. |
 | **Install** | Safari **Share → Add to Home Screen** (or the browser's install prompt on Android/desktop) adds the lime "W" icon. The installed app opens full-screen on Today and loads offline after the first visit. |
 
 ## Adding notes (primary flow)
@@ -35,11 +35,11 @@ Saving a note **marks the calendar automatically**: the day shows that project's
 
 ## Sync sign-in
 
-- Enter your email and tap **Sign in**. The form switches to "Check you@… and open the sign-in link on this device, or type the code from the email."
-- **Link:** opening it in the same browser signs you in.
-- **Code:** type it in the code field (numbers only, iOS offers it from Mail via one-time-code autofill) and tap **Verify**. This is the way to sign in inside the installed iPhone app. A wrong or expired code shows an error toast.
-- **Use a different email** goes back to the email field.
-- Signed in: email, sync state, **Sync now** and **Sign out**, as before.
+You sign in once per browser (the session is remembered and refreshes itself). The app is personal: the form never creates an account.
+
+- **Password (default):** email + password, then **Sign in**. The fields use `username` / `current-password` autocomplete, so iCloud Keychain or the browser's password manager can fill both. A wrong password shows an error toast.
+- **No password yet, or forgot it? Email me a code** switches to the email-code flow: enter your email, tap **Email code**, then type the code (numbers only, iOS offers it from Mail via one-time-code autofill) and tap **Verify**, or open the link in the same browser. A wrong or expired code shows an error toast. **Back to password sign-in** returns.
+- Signed in: email, sync state, **Sync now**, **Sign out**, and **Set or change password**, which opens an inline new-password field (8+ characters, `new-password` autocomplete so the password manager offers to save it). Saving shows a toast.
 
 ## Today view
 

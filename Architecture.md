@@ -14,7 +14,7 @@ Work Tracker is a local-first single-page app. All data lives in the browser and
 | Icons | lucide-react | Matches shadcn |
 | Dates | Native `Date` + `src/lib/dates.ts` | Local-day strings only; no timezone library needed |
 | Toasts | sonner | Undo actions and reminder alerts |
-| Sync (optional) | Supabase (`@supabase/supabase-js`) | Free Postgres + email magic-link auth + realtime; row-level security per user |
+| Sync (optional) | Supabase (`@supabase/supabase-js`) | Free Postgres + email/password auth (magic-link fallback) + realtime; row-level security per user |
 | Install / offline | Web app manifest + a hand-written service worker (`public/sw.js`), no plugin | "Add to Home Screen" on iPhone and Android; opens offline |
 | AI tidy (optional) | Claude (`claude-opus-5-5`) via a Supabase Edge Function using `@anthropic-ai/sdk` | Rewrites note points and extracts action items; the Anthropic key stays a server secret |
 
@@ -98,7 +98,7 @@ Key decisions:
 - **Pull.** Rows with `synced_at` (server time, set by a trigger) newer than the device's cursor. Runs on sign-in, window focus, reconnect, every 5 minutes, and on realtime events for the user's rows. Remote data is applied with `applyRemote`, which does not re-queue it.
 - **Conflicts.** Per record, last write wins on `updated_at`. A queued local edit newer than the remote row is kept and pushed; otherwise the remote row wins.
 - **First sign-in on a device** queues every local record. Notes keep their own `updatedAt`; projects, reminders and settings get an old timestamp so existing cloud data takes priority.
-- **Auth.** Email magic link with the PKCE flow, so the callback arrives as `?code=` and does not clash with hash routing. The same email can carry a one-time code (`{{ .Token }}` in the Supabase template), checked with `verifyCode()` → `auth.verifyOtp({ type: "email" })`. The code is the only way to sign in inside the installed iPhone app, which has its own storage while email links open in Safari.
+- **Auth.** Personal app: one account, created in the Supabase dashboard; the app never creates users (`shouldCreateUser: false`). Everyday sign-in is email + password (`signInWithPassword()`); the signed-in user can set or change it (`setPassword()` → `auth.updateUser`). The session persists in localStorage, so each browser signs in once. Fallback: email magic link with the PKCE flow, so the callback arrives as `?code=` and does not clash with hash routing. The same email can carry a one-time code (`{{ .Token }}` in the Supabase template), checked with `verifyCode()` → `auth.verifyOtp({ type: "email" })`. The code is the only way to sign in inside the installed iPhone app, which has its own storage while email links open in Safari.
 
 Known limits: two devices that create a project with the same name while offline end up with two projects; client clocks decide conflicts.
 

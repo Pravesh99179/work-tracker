@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Cloud, CloudOff, Download, LogOut, RefreshCw, Upload } from "lucide-react"
+import { Cloud, CloudOff, Download, KeyRound, LogOut, RefreshCw, Upload } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -10,35 +10,73 @@ import { Separator } from "@/components/ui/separator"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { today } from "@/lib/dates"
 import { exportJSON, importJSON, updateSettings, useStore } from "@/lib/store"
-import { sendMagicLink, signOut, syncConfigured, syncNow, useSyncStatus, verifyCode } from "@/lib/sync"
+import { sendMagicLink, setPassword, signInWithPassword, signOut, syncConfigured, syncNow, useSyncStatus, verifyCode } from "@/lib/sync"
 import type { Settings } from "@/lib/types"
+
+function PasswordForm({ onDone }: { onDone: () => void }) {
+  const [password, setPw] = useState("")
+  const [saving, setSaving] = useState(false)
+  return (
+    <form
+      className="flex gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setSaving(true)
+        try {
+          await setPassword(password)
+          toast.success("Password saved. Use it to sign in on other browsers.")
+          onDone()
+        } catch (err) {
+          toast.error((err as Error).message || "Could not save the password")
+        } finally {
+          setSaving(false)
+        }
+      }}
+    >
+      <Input
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={8}
+        placeholder="New password (8+ characters)"
+        value={password}
+        onChange={(e) => setPw(e.target.value)}
+        className="rounded-full"
+        autoFocus
+      />
+      <Button type="submit" className="rounded-full" disabled={saving}>
+        {saving ? "Saving" : "Save"}
+      </Button>
+    </form>
+  )
+}
 
 function CloudSync() {
   const status = useSyncStatus()
   const [email, setEmail] = useState("")
-  const [sending, setSending] = useState(false)
+  const [password, setPw] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<"password" | "code">("password")
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState("")
-  const [verifying, setVerifying] = useState(false)
+  const [settingPassword, setSettingPassword] = useState(false)
 
   if (!status.configured) return null
 
-  if (!status.email && sent) {
+  const run = async (fn: () => Promise<void>, fallback: string) => {
+    setBusy(true)
+    try {
+      await fn()
+    } catch (err) {
+      toast.error((err as Error).message || fallback)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!status.email && mode === "code" && sent) {
     return (
-      <form
-        className="space-y-2"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setVerifying(true)
-          try {
-            await verifyCode(email.trim(), code.trim())
-          } catch (err) {
-            toast.error((err as Error).message || "That code didn't work")
-          } finally {
-            setVerifying(false)
-          }
-        }}
-      >
+      <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void run(() => verifyCode(email.trim(), code.trim()), "That code didn't work") }}>
         <Label htmlFor="sync-code">Sync across devices</Label>
         <p className="text-sm text-muted-foreground">
           Check {email} and open the sign-in link on this device, or type the code from the email. (In the app on your home screen, use the code.)
@@ -55,12 +93,30 @@ function CloudSync() {
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             className="rounded-full font-mono tracking-[0.2em]"
           />
-          <Button type="submit" className="rounded-full" disabled={verifying}>
-            {verifying ? "Checking" : "Verify"}
+          <Button type="submit" className="rounded-full" disabled={busy}>
+            {busy ? "Checking" : "Verify"}
           </Button>
         </div>
-        <Button type="button" variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => { setSent(false); setCode("") }}>
-          Use a different email
+        <Button type="button" variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => { setSent(false); setCode(""); setMode("password") }}>
+          Back to password sign-in
+        </Button>
+      </form>
+    )
+  }
+
+  if (!status.email && mode === "code") {
+    return (
+      <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void run(async () => { await sendMagicLink(email.trim()); setSent(true) }, "Could not send the code") }}>
+        <Label htmlFor="sync-email">Sync across devices</Label>
+        <p className="text-sm text-muted-foreground">We'll email you a sign-in code. After that, set a password so you can skip this next time.</p>
+        <div className="flex gap-2">
+          <Input id="sync-email" type="email" autoComplete="username" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full" />
+          <Button type="submit" className="rounded-full" disabled={busy}>
+            {busy ? "Sending" : "Email code"}
+          </Button>
+        </div>
+        <Button type="button" variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setMode("password")}>
+          Back to password sign-in
         </Button>
       </form>
     )
@@ -68,28 +124,18 @@ function CloudSync() {
 
   if (!status.email) {
     return (
-      <form
-        className="space-y-2"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setSending(true)
-          try {
-            await sendMagicLink(email.trim())
-            setSent(true)
-          } catch (err) {
-            toast.error((err as Error).message || "Could not send the link")
-          } finally {
-            setSending(false)
-          }
-        }}
-      >
+      <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void run(() => signInWithPassword(email.trim(), password), "Could not sign in") }}>
         <Label htmlFor="sync-email">Sync across devices</Label>
+        <Input id="sync-email" type="email" autoComplete="username" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full" />
         <div className="flex gap-2">
-          <Input id="sync-email" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full" />
-          <Button type="submit" className="rounded-full" disabled={sending}>
-            <Cloud /> {sending ? "Sending" : "Sign in"}
+          <Input id="sync-password" type="password" autoComplete="current-password" required placeholder="Password" value={password} onChange={(e) => setPw(e.target.value)} className="rounded-full" />
+          <Button type="submit" className="rounded-full" disabled={busy}>
+            <Cloud /> {busy ? "Signing in" : "Sign in"}
           </Button>
         </div>
+        <Button type="button" variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setMode("code")}>
+          No password yet, or forgot it? Email me a code
+        </Button>
       </form>
     )
   }
@@ -121,6 +167,13 @@ function CloudSync() {
           <LogOut />
         </Button>
       </div>
+      {settingPassword ? (
+        <PasswordForm onDone={() => setSettingPassword(false)} />
+      ) : (
+        <Button type="button" variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setSettingPassword(true)}>
+          <KeyRound /> Set or change password
+        </Button>
+      )}
     </div>
   )
 }

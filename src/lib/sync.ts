@@ -233,7 +233,8 @@ export async function sendMagicLink(email: string) {
   if (!supabase) throw new Error("Cloud sync is not configured")
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: window.location.origin + window.location.pathname },
+    // Personal app: never create an account from the sign-in form.
+    options: { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: false },
   })
   if (error) throw error
 }
@@ -245,6 +246,20 @@ export async function sendMagicLink(email: string) {
 export async function verifyCode(email: string, token: string) {
   if (!supabase) throw new Error("Cloud sync is not configured")
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" })
+  if (error) throw error
+}
+
+/** Everyday sign-in on a new browser: email + password (password managers can fill both). */
+export async function signInWithPassword(email: string, password: string) {
+  if (!supabase) throw new Error("Cloud sync is not configured")
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw error
+}
+
+/** Set or change the password of the signed-in account. */
+export async function setPassword(password: string) {
+  if (!supabase) throw new Error("Cloud sync is not configured")
+  const { error } = await supabase.auth.updateUser({ password })
   if (error) throw error
 }
 
