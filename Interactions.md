@@ -10,6 +10,7 @@ Every interaction in the app, where it lives, and how it behaves.
 | **Bottom sheets (phones, < 768px)** | Every dialog (composer, Settings), every dropdown/popover (date picker, project colour) and the calendar day panel slide up from the bottom, full width, with a grab handle. **Drag the handle down** to move the sheet with your finger: let go past ~96px, or flick, to close; otherwise it springs back. Tapping the dimmed backdrop, the ✕ or `Escape` also closes. Dropdowns as sheets get a title ("Pick a day", "Project colour"). A sheet opened from inside another (the date picker in the composer) stacks on top and closes on its own. The project-title suggestions stay the browser's native list. |
 | **`N` key** | Opens the composer, unless you are typing in a field or another dialog is open. Tooltip on the button shows the shortcut. |
 | **Navigation** | Sidebar (desktop) or bottom tab bar (phone). Uses the URL hash, so `#calendar` etc. can be bookmarked. Switching views fades the content up. |
+| **User research** (sidebar / **Research** tab) | See [User research](#user-research). |
 | **Badges** | Red count on Today = missed workdays; on Reminders = due reminders; on Goals = goals with no evidence for 3+ weeks in the goal quarter. On phones, a red dot. |
 | **Toasts** | Bottom centre. Save confirmations, Undo after deletes, reminder alerts with **Done**, the daily nudge with **Add notes**. |
 | **Settings** (sidebar / gear on phone) | Theme (System/Light/Dark), quarter start (Jan / Apr), **Find action items automatically** (on by default), sync sign-in (password, or email code as fallback) and Set password, Export backup (downloads JSON), Import backup. |
@@ -98,6 +99,25 @@ You sign in once per browser (the session is remembered and refreshes itself). T
 - **New goal / Edit goal** opens a dialog (bottom sheet on phones): title, what good looks like, and signals with a name, target, #tag and comma-separated keywords (`word*` matches any ending, `a & b` needs both). Saving re-links all notes at once. **Delete goal** shows Undo. **Restore starting goals** appears when any were deleted.
 - **Copy report** copies plain text for an appraisal: overall %, strongest and behind goals, then each goal with pace, rating trend, signal counts and every evidence point with date and project.
 
+## User research
+
+A single repository for user calls: who you talked to, their persona, and what they said about each feature. Everything is sorted on the device, offline and free.
+
+- **Log call** opens a dialog (bottom sheet on phones):
+  1. **Person.** Type a name or tap a recent person. A new name shows a "New person" badge and a **Persona** field (with chips for personas you already use); the person is created on save.
+  2. **Day** chip (calendar, no future days) and an optional **title** ("Onboarding interview").
+  3. **Features discussed.** Tag input: `Enter` or `,` adds, `Backspace` removes the last, dashed chips suggest features from past calls.
+  4. **What they said.** The same bullet editor as notes (`Enter`, `Backspace`, arrows, paste a list). Start a point with `-` for a pain point, `?` for an ask, `+` for love, or `Pain:` / `Ask:` / `Idea:` / `Love:` / `Note:`; otherwise the app guesses from the words ("confusing", "takes a whole evening" → pain; "would love", "wants a" → ask; "loved", "easy" → love). Dots under the editor show the live count per type. `#feature` in a point files it under that feature instead of the call's features. A point in quotes shows in italics.
+  5. Optional **recording or notes link**. **Save call** (or `Ctrl/⌘ + Enter`) shows a toast. Editing adds **Delete call**, with Undo.
+- **Hero**: people talked to (counts up), calls, personas, feedback count, calls in the last 30 days and the last call. **Most mentioned** shows the top five features as stacked bars (pain / ask / love / note); tap one to jump to it in By feature.
+- **Tabs**: By feature · People · Calls. **Search** matches names, personas, companies, titles, features and feedback. **Persona chips** filter every tab (tap again to clear; "No persona" appears when some people have none). **Type chips** (Pain points / Asks / Love / Notes, with counts) filter By feature and Calls.
+- **By feature**: one row per feature, most mentioned first, with people count, last date and a type bar. Open it for the personas involved, **Copy feedback** (plain text: the feature, how many people and personas, the date range, then each type with date, person, persona, company and the point) and the feedback grouped by type. "No feature" collects points without one.
+- **Feedback rows**: tap the type chip to correct it (**Kind of feedback**: Pain point / Ask / Love / Note / **Guess automatically**); a hand-set type keeps a faint outline and survives edits to the point's mark. Tap the text to open the call; tap the person to open their profile.
+- **People**: grouped by persona; each card shows role and company, number of calls, last call, type counts and top features. Tap for the **profile**: persona, contact (emails, phone numbers and links are tappable), about, stats, **Log a call with {name}**, **Edit**, and the call history with every point.
+- **Add person / Edit**: name (warns about a duplicate), persona, role, company, contact, about. **Delete** also removes their calls and offers Undo for both.
+- **Calls**: newest first; hover (always on touch) shows the recording link, Edit and Delete (with Undo).
+- Empty state explains the idea with an example and offers **Log your first call** and **Add a person**.
+
 ## Quarter summary
 
 - **Quarter stepper** ‹ Q4 2026 › moves between quarters (can't go past the current one).
@@ -139,6 +159,7 @@ Easing tokens: `--ease-spring` `cubic-bezier(.34,1.56,.64,1)` (slight overshoot,
 | Badges, selected time chip, Actions empty-state icon | `pop`: scale in from 60% |
 | Action items | `rise` when they appear, line-through when done |
 | Goal chips | `pop` when a point gets linked |
+| Research | Feedback rows, person cards and call cards `rise`; person cards `.lift`; type chips lift 1px on hover; feature tags `pop` when added; tone and most-mentioned bars animate width (700ms); the empty-state icon `pop`s |
 | Goal progress bars, weekly bars | Width/height transition, 700ms (`Progress` uses its own transition) |
 | Bullet dot in points editor | Grows and turns lime once the point has text |
 | KPI and hero numbers | Count up from the previous value, 700ms cubic ease-out |

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
  * Enter adds a bullet, Backspace on an empty bullet removes it,
  * pasting several lines makes several bullets.
  */
-export function PointsEditor({ value, onChange, onSubmit, autoFocus }: { value: string[]; onChange: (v: string[]) => void; onSubmit?: () => void; autoFocus?: boolean }) {
+export function PointsEditor({ value, onChange, onSubmit, autoFocus, placeholder = "What did you work on?" }: { value: string[]; onChange: (v: string[]) => void; onSubmit?: () => void; autoFocus?: boolean; placeholder?: string }) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
   const focusAt = useRef<number | null>(autoFocus ? 0 : null)
   const items = value.length ? value : [""]
@@ -30,7 +30,7 @@ export function PointsEditor({ value, onChange, onSubmit, autoFocus }: { value: 
               refs.current[i] = el
             }}
             value={p}
-            placeholder={i === 0 ? "What did you work on?" : "Next point"}
+            placeholder={i === 0 ? placeholder : "Next point"}
             className="h-10 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground/70"
             onChange={(e) => setAt(i, e.target.value)}
             onPaste={(e) => {

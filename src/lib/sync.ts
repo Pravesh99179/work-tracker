@@ -26,8 +26,10 @@ const PENDING_KEY = "work-tracker:sync-pending"
 const DEVICE_USER_KEY = "work-tracker:sync-user"
 const CURSOR_KEY = "work-tracker:sync-cursor"
 
-type Kind = "project" | "note" | "reminder" | "goal" | "settings"
-const COLLECTIONS = { project: "projects", note: "notes", reminder: "reminders", goal: "goals" } as const
+type Kind = "project" | "note" | "reminder" | "goal" | "person" | "call" | "settings"
+const COLLECTIONS = { project: "projects", note: "notes", reminder: "reminders", goal: "goals", person: "people", call: "calls" } as const
+/** Kinds added after the first schema. A database set up before them rejects them until the schema is updated. */
+const NEWER: Partial<Record<Kind, string>> = { goal: "goals", person: "user research", call: "user research" }
 type CollectionKind = keyof typeof COLLECTIONS
 
 interface Row {
@@ -181,16 +183,18 @@ async function push() {
     const value = valueFor(state, kind, id)
     return { user_id, kind, id, data: value ?? null, deleted: value === undefined, updated_at: pending[k] }
   })
-  // Goals go in their own batch: a database set up before goals existed rejects the "goal" kind
+  // Each newer kind goes in its own batch: a database set up before it existed rejects it
   // (check constraint, code 23514), and that must not hold back notes and the rest.
   const sent: string[] = []
-  let goalsBlocked = false
-  for (const batch of [rows.filter((r) => r.kind !== "goal"), rows.filter((r) => r.kind === "goal")]) {
+  const blocked = new Set<string>()
+  const kinds = [...new Set(rows.map((r) => r.kind))]
+  const batches = [rows.filter((r) => !NEWER[r.kind]), ...kinds.filter((k) => NEWER[k]).map((k) => rows.filter((r) => r.kind === k))]
+  for (const batch of batches) {
     for (let i = 0; i < batch.length; i += 500) {
       const chunk = batch.slice(i, i + 500)
       const { error } = await supabase.from(TABLE).upsert(chunk, { onConflict: "user_id,kind,id" })
-      if (error?.code === "23514" && chunk[0].kind === "goal") {
-        goalsBlocked = true
+      if (error?.code === "23514" && NEWER[chunk[0].kind]) {
+        blocked.add(NEWER[chunk[0].kind]!)
         break
       }
       if (error) throw error
@@ -201,7 +205,7 @@ async function push() {
   const now = readPending()
   for (const k of sent) if (now[k] === pending[k]) delete now[k]
   writePending(now)
-  if (goalsBlocked) throw new Error("goals need a database update: run the goal lines in supabase/schema.sql")
+  if (blocked.size) throw new Error(`${[...blocked].join(" and ")} need${blocked.size > 1 || [...blocked][0] === "goals" ? "" : "s"} a database update: run the alter table lines in supabase/schema.sql`)
 }
 
 /** Pull, merge, then push. Coalesces overlapping calls. */
@@ -293,14 +297,14 @@ async function onSession(next: Session | null) {
   }
   if (!next || !supabase) return
 
-  // First sign-in on this device: upload what is already here. Notes and goals keep
+  // First sign-in on this device: upload what is already here. Notes, goals, people and calls keep
   // their own edit time (untouched starting goals have time 1); other records get an old time so existing cloud data wins.
   if (localStorage.getItem(DEVICE_USER_KEY) !== next.user.id) {
     const state = getState()
     const pending = readPending()
     for (const k of allKeys(state)) {
       const [kind, id] = splitKey(k)
-      pending[k] = kind === "note" ? state.notes[id].updatedAt : kind === "goal" ? state.goals[id].updatedAt : 1
+      pending[k] = kind === "settings" || kind === "project" || kind === "reminder" ? 1 : state[COLLECTIONS[kind]][id].updatedAt
     }
     writePending(pending)
     localStorage.removeItem(`${CURSOR_KEY}:${next.user.id}`)

@@ -62,6 +62,19 @@ Used only by the `DayScene` character. Everything else in the scene (calendars, 
 | `--paper-line` | ink 5% | cream 5% | Ruled lines in `.paper` |
 | `--radius` | `1rem` | | Base radius; cards `rounded-3xl`, controls `rounded-full` |
 
+### Feedback types (user research)
+
+No new tokens: the four feedback types reuse existing ones. Chips are tinted; bars and dots are solid.
+
+| Type | Chip | Bar / dot | Icon |
+|---|---|---|---|
+| Pain point | `bg-destructive/10 text-destructive` | `bg-destructive` | Frown |
+| Ask | `bg-sun/25 text-foreground` | `bg-sun` | Lightbulb |
+| Love | `bg-primary/30 text-foreground` | `bg-primary` | Heart |
+| Note | `bg-muted text-muted-foreground` | `bg-muted-foreground/35` (`bg-hero-foreground/35` on the hero) | StickyNote |
+
+A type set by hand gets a faint `ring-current/30` outline.
+
 ### Project palette (`src/lib/colors.ts`)
 
 `#2f5bff` blue · `#16a34a` green · `#f97316` orange · `#eab308` yellow · `#8b5cf6` violet · `#ec4899` pink · `#06b6d4` cyan · `#ef4444` red · `#14b8a6` teal · `#64748b` slate (`SLATE`, also the fallback for a missing project)
@@ -115,6 +128,10 @@ App components:
 | `GoalPicker` | Popover, Checkbox | Target toggle next to the to-do toggle on each point (same sizes; `bg-secondary` when linked, hover-revealed otherwise). Opens "Counts toward": goals as eyebrow headings with a checkbox row per signal and its `#tag` in mono |
 | `GoalEditor` | Dialog, Input, Textarea | Goal title and description, then one `bg-surface rounded-2xl` box per signal (name, target, `#tag` in mono, keywords). Delete goal in destructive ghost, with Undo |
 | `GoalsView` | Card, Accordion, Progress, ToggleGroup | Quarter stepper (one quarter ahead allowed), backfill checkbox, New goal, Copy report. Hero card (`bg-hero hero-glow lift`): % of targets with `CountUp`, then evidence-per-week bars in `bg-hero-foreground/35`, the current week in `bg-primary` ("you are here"), a wider `bg-hero-foreground/15` bar for evidence before the quarter. Rating card on `bg-accent/70`. "Needs attention" row in destructive tint. Goals accordion: title, `Progress` bar, pace pill (Target met = lime, On pace = secondary, Behind = destructive outline, Not started = muted), %. Inside: signals with `count/target`, a thin `Progress`, the evidence timeline (`border-l`, mono date, project dot) and a self-rating row of 1–4 pill toggles (selected = lime) |
+| `ResearchView` | Card, Accordion | Hero (`bg-hero hero-glow lift`): people talked to with `CountUp`, calls, personas, feedback count, then **Most mentioned** features as stacked tone bars (tap one to open it) and a tone legend. Toolbar: segmented tabs (By feature / People / Calls; active = lime pill with the edge shadow), pill search field, Add person (outline), Log call (lime). Filter rows of pill chips (active = lime): personas, then feedback types with counts; they scroll sideways on phones. **By feature**: accordion, each feature with people count, last date, a thin `ToneBar`, `ToneCounts` (desktop) and total; inside, persona pills, Copy feedback, and `FeedbackRow`s grouped under tone eyebrows. **People**: eyebrow per persona, grid of `lift` person cards (avatar, role · company, mono call count, tone counts, top 3 features). **Calls**: one card per call: header row of avatar + name/persona (truncates), mono date and the actions (hover-revealed on desktop, always on touch), then the title on its own line, feature chips, then its points. Empty state: lime `animate-pop` icon tile, a ruled `.paper` example with the marks |
+| `CallEditor` | Dialog, Popover + Calendar, PointsEditor | Person field (`PickInput`, "New person" badge, recent-people chips), persona field only for a new person, date chip + optional title on one row, features `TagInput`, the ruled points editor, a mark hint with live tone dots, optional link. Delete call in destructive ghost, with Undo |
+| `PersonEditor` / `PersonProfile` | Dialog | Editor: name (duplicate warning), persona with chips, role and company side by side, contact, about. Profile: avatar, persona pill, contact link, a `bg-surface` stats strip (calls, last call, tone counts, features), Log a call / Edit, and a call-history timeline (`border-l`, lime dots) with each call's feedback rows |
+| `ToneButton` / `FeedbackRow` | Popover | Tone chip (labelled, fixed 6.5rem from `sm` so text lines up; on phones a 32px icon-only circle with the label kept for screen readers) that opens "Kind of feedback" (full-width bottom sheet on phones) with the four types and **Guess automatically**. Row: chip beside the point (italic when it's a quote; long words wrap with `overflow-wrap:anywhere` so the page never scrolls sideways), then mono date, person mini-avatar (name never wraps, persona truncates) and feature chips (`Puzzle` icon, `rounded-full border`) |
 | `MonthCalendar` | Button, Sheet | Project chips per day (desktop) / dots (mobile), day sheet |
 | `Alerts` | Button | Due reminder rows and missed-day pills |
 | `CountUp` | – | Eased number animation |
@@ -125,9 +142,10 @@ App components:
 ## Layout
 
 - **≥ 768px:** fixed 248px sidebar (tilted lime "W" logo, nav pills with the active one in lime, badges, Settings at the bottom) and content column.
-- **< 768px:** sidebar hidden; bottom tab bar with 7 items (active icon sits in a 44px lime pill; items can shrink and labels truncate, 10.5px), blur backdrop, safe-area padding; calendar shows dots instead of labels. **Every dialog and dropdown is a bottom sheet** (rule in CLAUDE.md): `DialogContent` switches to the `BOTTOM_SHEET` shape with a grab handle, and `Popover` renders as a Radix Dialog bottom sheet headed by its `title` (same Root/Trigger/Content API, so callers don't branch). Touch targets inside sheets grow (project colour swatches 44px).
+- **< 768px:** sidebar hidden; bottom tab bar with 8 items (active icon sits in a 40px lime pill; items can shrink and labels truncate, 10.5px), blur backdrop, safe-area padding; calendar shows dots instead of labels. **Every dialog and dropdown is a bottom sheet** (rule in CLAUDE.md): `DialogContent` switches to the `BOTTOM_SHEET` shape with a grab handle, and `Popover` renders as a Radix Dialog bottom sheet headed by its `title` (same Root/Trigger/Content API, so callers don't branch). Touch targets inside sheets grow (project colour swatches 44px).
 - **Today:** `lg` two columns: composer (left, spans two rows) | hero + This week (right), then notes grid, then the full-bleed `DayScene` strip (168px tall).
 - **Summary:** KPI row (2 → 4 columns), then projects accordion | POCs list.
+- **User research:** hero (stat | most-mentioned bars, stacked on phones), toolbar, filter rows, then the active tab.
 - **Goals:** toolbar, hero (stat | weekly bars, stacked on phones), optional rating and attention rows, then the goals accordion in one card.
 - Every grid uses `grid-cols-1` on mobile and `min-w-0` on cards so long text truncates instead of widening the page.
 

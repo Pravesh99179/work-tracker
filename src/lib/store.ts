@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react"
 import { actionKey, pruneActionState } from "./actions"
 import { nextProjectColor } from "./colors"
 import { linkKey, pruneGoalState, seedGoals } from "./goals"
-import type { AppData, Goal, ID, Note, Project, Reminder, Settings } from "./types"
+import { pointKey } from "./research"
+import type { AppData, Call, Goal, ID, Note, Person, Project, Reminder, Settings, Tone } from "./types"
 
 /**
  * A tiny local-first store. All state lives in one object, persisted to
@@ -19,6 +20,8 @@ const empty = (): AppData => ({
   notes: {},
   reminders: {},
   goals: seedGoals(),
+  people: {},
+  calls: {},
   settings: defaultSettings(),
 })
 
@@ -206,6 +209,69 @@ export function restoreStartingGoals() {
   const missing = Object.values(seedGoals()).filter((g) => !state.goals[g.id]).map((g) => ({ ...g, updatedAt: now }))
   set({ ...state, goals: { ...state.goals, ...Object.fromEntries(missing.map((g) => [g.id, g])) } })
   return missing.length
+}
+
+/* ---------- user research ---------- */
+export type PersonInput = Pick<Person, "name" | "persona" | "role" | "company" | "contact" | "about">
+export function savePerson(input: PersonInput, id?: ID): Person {
+  const prev = id ? state.people[id] : undefined
+  const now = Date.now()
+  const person: Person = { ...input, id: prev?.id ?? uid(), createdAt: prev?.createdAt ?? now, updatedAt: now }
+  set({ ...state, people: { ...state.people, [person.id]: person } })
+  return person
+}
+/** Find a person by name (case-insensitive) or create one, like ensureProject. */
+export function ensurePerson(name: string, persona = ""): ID {
+  const clean = name.trim()
+  const found = Object.values(state.people).find((p) => p.name.toLowerCase() === clean.toLowerCase())
+  if (found) return found.id
+  return savePerson({ name: clean, persona: persona.trim(), role: "", company: "", contact: "", about: "" }).id
+}
+/** Delete a person and their calls; returns both so the UI can offer Undo. */
+export function deletePerson(id: ID): { person: Person; calls: Call[] } | undefined {
+  const person = state.people[id]
+  if (!person) return
+  const { [id]: _gone, ...people } = state.people
+  const calls = Object.values(state.calls).filter((c) => c.personId === id)
+  const rest = Object.fromEntries(Object.entries(state.calls).filter(([, c]) => c.personId !== id))
+  set({ ...state, people, calls: rest })
+  return { person, calls }
+}
+export function restorePerson({ person, calls }: { person: Person; calls: Call[] }) {
+  const now = Date.now()
+  set({ ...state, people: { ...state.people, [person.id]: { ...person, updatedAt: now } }, calls: { ...state.calls, ...Object.fromEntries(calls.map((c) => [c.id, { ...c, updatedAt: now }])) } })
+}
+
+export type CallInput = Pick<Call, "personId" | "date" | "title" | "features" | "points" | "link">
+/** Keep hand-set tones only for points that are still there. */
+const pruneTones = (call: Call): Call => {
+  if (!call.tones) return call
+  const keys = new Set(call.points.map(pointKey))
+  const tones = Object.fromEntries(Object.entries(call.tones).filter(([k]) => keys.has(k)))
+  return { ...call, tones: Object.keys(tones).length ? tones : undefined }
+}
+export function saveCall(input: CallInput, id?: ID): Call {
+  const prev = id ? state.calls[id] : undefined
+  const now = Date.now()
+  const call = pruneTones({ ...input, id: prev?.id ?? uid(), tones: prev?.tones, createdAt: prev?.createdAt ?? now, updatedAt: now })
+  set({ ...state, calls: { ...state.calls, [call.id]: call } })
+  return call
+}
+/** Set a point's feedback type by hand, or null to go back to the automatic guess. */
+export function setPointTone(callId: ID, point: string, tone: Tone | null) {
+  const call = state.calls[callId]
+  if (!call) return
+  const { [pointKey(point)]: _old, ...rest } = call.tones ?? {}
+  const tones = tone ? { ...rest, [pointKey(point)]: tone } : rest
+  set({ ...state, calls: { ...state.calls, [callId]: { ...call, tones: Object.keys(tones).length ? tones : undefined, updatedAt: Date.now() } } })
+}
+export function deleteCall(id: ID): Call | undefined {
+  const { [id]: removed, ...rest } = state.calls
+  set({ ...state, calls: rest })
+  return removed
+}
+export function restoreCall(call: Call) {
+  set({ ...state, calls: { ...state.calls, [call.id]: { ...call, updatedAt: Date.now() } } })
 }
 
 /* ---------- reminders ---------- */

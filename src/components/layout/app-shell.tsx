@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { Bell, CalendarDays, FolderKanban, Home, ListTodo, PieChart, Plus, Settings2, Target } from "lucide-react"
+import { Bell, CalendarDays, FolderKanban, Home, ListTodo, MessagesSquare, PieChart, Plus, Settings2, Target } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { MONTHS, WEEKDAYS } from "@/lib/dates"
@@ -17,12 +17,13 @@ const NAV: { route: Route; label: string; short: string; icon: typeof Home }[] =
   { route: "calendar", label: "Calendar", short: "Calendar", icon: CalendarDays },
   { route: "actions", label: "Action items", short: "Actions", icon: ListTodo },
   { route: "goals", label: "Goals", short: "Goals", icon: Target },
+  { route: "research", label: "User research", short: "Research", icon: MessagesSquare },
   { route: "summary", label: "Quarter summary", short: "Summary", icon: PieChart },
   { route: "projects", label: "Projects", short: "Projects", icon: FolderKanban },
   { route: "reminders", label: "Reminders", short: "Reminders", icon: Bell },
 ]
 
-const TITLES: Record<Route, string> = { today: "", calendar: "Calendar", actions: "Action items", goals: "Goals", summary: "Quarter summary", projects: "Projects", reminders: "Reminders" }
+const TITLES: Record<Route, string> = { today: "", calendar: "Calendar", actions: "Action items", goals: "Goals", research: "User research", summary: "Quarter summary", projects: "Projects", reminders: "Reminders" }
 
 export function AppShell({ route, children }: { route: Route; children: ReactNode }) {
   const data = useData()
@@ -103,7 +104,7 @@ export function AppShell({ route, children }: { route: Route; children: ReactNod
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-card/90 px-1 pt-1 pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden">
         {NAV.map(({ route: r, short, icon: Icon }) => (
           <a key={r} href={`#${r}`} className={cn("relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] text-muted-foreground transition-colors", route === r && "font-semibold text-foreground")}>
-            <span className={cn("grid h-7 w-11 place-items-center rounded-full transition-all duration-300 ease-spring", route === r && "-translate-y-0.5 bg-primary text-primary-foreground")}>
+            <span className={cn("grid h-7 w-10 max-w-full place-items-center rounded-full transition-all duration-300 ease-spring", route === r && "-translate-y-0.5 bg-primary text-primary-foreground")}>
               <Icon className="size-5" />
             </span>
             <span className="max-w-full truncate">{short}</span>

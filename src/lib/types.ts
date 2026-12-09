@@ -81,11 +81,50 @@ export interface Goal {
   updatedAt: number
 }
 
+/** What a piece of call feedback is: a pain point, a request, something they liked, or a plain observation. */
+export type Tone = "pain" | "ask" | "love" | "note"
+
+/** Someone you talked to in user research, e.g. a customer on a discovery call. */
+export interface Person {
+  id: ID
+  name: string
+  /** Persona or segment, e.g. "Wedding photographer". "" when not set. */
+  persona: string
+  role: string
+  company: string
+  /** Email, phone or a profile link. */
+  contact: string
+  about: string
+  createdAt: number
+  updatedAt: number
+}
+
+/** Notes from one user call with one person. Feedback is derived from its points (see lib/research.ts). */
+export interface Call {
+  id: ID
+  personId: ID
+  /** Local calendar day, YYYY-MM-DD. */
+  date: string
+  /** Optional, e.g. "Onboarding interview". */
+  title: string
+  /** Features the call was about. Points without their own #tag are filed under these. */
+  features: string[]
+  points: string[]
+  /** Recording or notes link. */
+  link?: string
+  /** Feedback type set by hand, point key -> tone (wins over marks and keywords). */
+  tones?: Record<string, Tone>
+  createdAt: number
+  updatedAt: number
+}
+
 export interface AppData {
   version: 1
   projects: Record<ID, Project>
   notes: Record<ID, Note>
   reminders: Record<ID, Reminder>
   goals: Record<ID, Goal>
+  people: Record<ID, Person>
+  calls: Record<ID, Call>
   settings: Settings
 }

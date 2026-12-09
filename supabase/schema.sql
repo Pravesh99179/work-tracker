@@ -1,9 +1,9 @@
 -- Work Tracker cloud sync schema. Run once in the Supabase SQL editor.
--- One row per project, note, reminder, goal, or the settings object, per user.
+-- One row per project, note, reminder, goal, person, call, or the settings object, per user.
 
 create table if not exists public.records (
   user_id    uuid    not null default auth.uid() references auth.users (id) on delete cascade,
-  kind       text    not null check (kind in ('project', 'note', 'reminder', 'goal', 'settings')),
+  kind       text    not null check (kind in ('project', 'note', 'reminder', 'goal', 'person', 'call', 'settings')),
   id         text    not null,
   data       jsonb,
   deleted    boolean not null default false,
@@ -12,9 +12,9 @@ create table if not exists public.records (
   primary key (user_id, kind, id)
 );
 
--- Already set up before goals existed? Run these two lines once to allow the 'goal' kind:
+-- Already set up before goals or user research existed? Run these two lines once to allow the new kinds:
 alter table public.records drop constraint if exists records_kind_check;
-alter table public.records add constraint records_kind_check check (kind in ('project', 'note', 'reminder', 'goal', 'settings'));
+alter table public.records add constraint records_kind_check check (kind in ('project', 'note', 'reminder', 'goal', 'person', 'call', 'settings'));
 
 create index if not exists records_user_synced_idx on public.records (user_id, synced_at);
 

@@ -12,6 +12,7 @@ import { CalendarView } from "@/views/calendar-view"
 import { GoalsView } from "@/views/goals-view"
 import { ProjectsView } from "@/views/projects-view"
 import { RemindersView } from "@/views/reminders-view"
+import { ResearchView } from "@/views/research-view"
 import { SummaryView } from "@/views/summary-view"
 import { TodayView } from "@/views/today-view"
 
@@ -27,6 +28,7 @@ function Views() {
       {route === "calendar" && <CalendarView />}
       {route === "actions" && <ActionsView />}
       {route === "goals" && <GoalsView />}
+      {route === "research" && <ResearchView />}
       {route === "summary" && <SummaryView />}
       {route === "projects" && <ProjectsView />}
       {route === "reminders" && <RemindersView />}

@@ -29,13 +29,14 @@ src/
     store.ts               Local-first store: state, persistence, actions
     sync.ts                Optional Supabase sync: auth, change queue, pull/push, realtime
     actions.ts             Free on-device action-item detection: hand marks, phrases, deadlines, task verbs; derives the list per note
+    research.ts            User research: feedback type (pain / ask / love / note) and feature per call point, grouping by feature and person, feature report text
     goals.ts               Goals: starting PD2 framework, on-device point-to-signal linking (#tags, keywords), quarter progress, monthly rating prompt, report text
     insights.ts            Pure derivations: notes by day, missed days, streak, quarter summary, copy text
     dates.ts               Local date helpers, quarter maths (Jan or Apr start)
     colors.ts              Project palette, SLATE fallback, POC colours, initials
     utils.ts               cn() class merge helper
   hooks/
-    use-route.ts           Hash routing (#today, #calendar, #actions, #goals, #summary, #projects, #reminders)
+    use-route.ts           Hash routing (#today, #calendar, #actions, #goals, #research, #summary, #projects, #reminders)
     use-notifier.ts        30-second loop: due reminders + daily nudge -> toast + browser notification
     use-theme.ts           Applies .dark from settings (system / light / dark)
     use-now.ts             Minute ticker so "due" states refresh
@@ -46,8 +47,9 @@ src/
     notes/                 NoteComposer, PointsEditor, PocInput, ProjectPicker, NoteCard, ComposerProvider
     calendar/              MonthCalendar with day Sheet
     goals/                 GoalChips + GoalPicker (on note points), GoalEditor (dialog)
+    research/              CallEditor, PersonEditor + PersonProfile (dialogs), feedback-bits (ToneBadge/ToneButton, ToneBar, FeedbackRow, FeatureChip, PersonAvatar, TagInput, PickInput)
     shared/                Alerts, CountUp, PocAvatars, ProjectDot, DayScene (animated SVG strip; remembers the last day it showed in localStorage["work-tracker:scene-day"], device-only, not synced)
-  views/                   TodayView, CalendarView, ActionsView, GoalsView, SummaryView, ProjectsView, RemindersView
+  views/                   TodayView, CalendarView, ActionsView, GoalsView, ResearchView, SummaryView, ProjectsView, RemindersView
 public/
   manifest.webmanifest     Name, start URL (#today), standalone display, icons
   sw.js                    Service worker: offline app shell, cached build files
@@ -64,8 +66,10 @@ Note     { id, projectId, date: "YYYY-MM-DD", points: string[], pocs: string[], 
 Reminder { id, text, due: "YYYY-MM-DDTHH:mm", projectId?, done, notified? }
 Goal     { id, title, description, order, signals: Signal[], ratings: { "YYYY-MM": 1-4 }, createdAt, updatedAt }
 Signal   { id, name, target: number, tag: string, keywords: string[] }   // lives inside its Goal
+Person   { id, name, persona, role, company, contact, about, createdAt, updatedAt }
+Call     { id, personId, date: "YYYY-MM-DD", title, features: string[], points: string[], link?, tones?: { pointKey: "pain" | "ask" | "love" | "note" }, createdAt, updatedAt }
 Settings { quarterStartMonth: 0 | 3, daysOff: string[], nudgeAt: "HH:mm" | "", theme, autoActions: boolean, goalQuarter: "YYYY-MM-DD" | "", goalBackfill: boolean }
-AppData  { version: 1, projects, notes, reminders, goals, settings }   // records keyed by id
+AppData  { version: 1, projects, notes, reminders, goals, people, calls, settings }   // records keyed by id
 ```
 
 Key decisions:
@@ -93,12 +97,12 @@ Key decisions:
 
 **Keys.** Real values live only in `.env.local`, which `.gitignore` excludes (`.env`, `.env.*`, `*.local`). Only `.env.example` with empty values is committed. Vite inlines `VITE_*` values into the built bundle, so only the public anon/publishable key may go there, never the service-role key; `dist/` is git-ignored as well.
 
-- **Storage.** One table, `records (user_id, kind, id, data jsonb, deleted, updated_at, synced_at)`. `kind` is `project`, `note`, `reminder`, `goal` or `settings`. A database created before goals existed needs the two `alter table` lines in `schema.sql` (they widen the `kind` check). Until then, push sends goals in their own batch after everything else; when the server rejects them (check violation `23514`) the rest is still marked sent, goals stay queued, and the status shows "goals need a database update". Row-level security limits every row to its owner.
+- **Storage.** One table, `records (user_id, kind, id, data jsonb, deleted, updated_at, synced_at)`. `kind` is `project`, `note`, `reminder`, `goal`, `person`, `call` or `settings`. A database created before goals or user research existed needs the two `alter table` lines in `schema.sql` (they widen the `kind` check). Until then, push sends each newer kind (`goal`, `person`, `call`) in its own batch after everything else; when the server rejects one (check violation `23514`) the rest is still marked sent, that kind stays queued, and the status shows "goals need a database update" or "user research needs a database update". Row-level security limits every row to its owner.
 - **Local changes.** The store calls `onLocalChange(prev, next)` after each action. Because the store is immutable, sync finds changed records by object identity and queues them in `localStorage["work-tracker:sync-pending"]` with an edit timestamp. The queue survives reloads and offline periods.
 - **Push.** Debounced upsert of queued records. A deleted record is sent as a tombstone (`deleted: true`) so other devices remove it too.
 - **Pull.** Rows with `synced_at` (server time, set by a trigger) newer than the device's cursor. Runs on sign-in, window focus, reconnect, every 5 minutes, and on realtime events for the user's rows. Remote data is applied with `applyRemote`, which does not re-queue it.
 - **Conflicts.** Per record, last write wins on `updated_at`. A queued local edit newer than the remote row is kept and pushed; otherwise the remote row wins.
-- **First sign-in on a device** queues every local record. Notes and goals keep their own `updatedAt`; projects, reminders and settings get an old timestamp so existing cloud data takes priority. The starting goals have fixed ids (`pd2-*`) and `updatedAt: 1`, so two devices that both start with them sync as one set and any real edit wins.
+- **First sign-in on a device** queues every local record. Notes, goals, people and calls keep their own `updatedAt`; projects, reminders and settings get an old timestamp so existing cloud data takes priority. The starting goals have fixed ids (`pd2-*`) and `updatedAt: 1`, so two devices that both start with them sync as one set and any real edit wins.
 - **Auth.** Personal app: one account, created in the Supabase dashboard; the app never creates users (`shouldCreateUser: false`). Everyday sign-in is email + password (`signInWithPassword()`); the signed-in user can set or change it (`setPassword()` → `auth.updateUser`). The session persists in localStorage, so each browser signs in once. Fallback: email magic link with the PKCE flow, so the callback arrives as `?code=` and does not clash with hash routing. The same email can carry a one-time code (`{{ .Token }}` in the Supabase template), checked with `verifyCode()` → `auth.verifyOtp({ type: "email" })`. The code is the only way to sign in inside the installed iPhone app, which has its own storage while email links open in Safari.
 
 Known limits: two devices that create a project with the same name while offline end up with two projects; client clocks decide conflicts.
@@ -123,6 +127,16 @@ Quarterly goals (`src/lib/goals.ts`), measured by evidence linked from notes, fo
 - **Ratings.** `Goal.ratings["YYYY-MM"]` 1–4. `monthToRate()` asks for a month from its 22nd to the 5th of the next, while it is in the goal quarter and some goal is unrated.
 - **Report.** `goalReportText()` writes plain text: overall %, signals met, strongest and behind goals, then each goal with pace, rating trend, signal counts and every evidence point by date and project.
 
+## User research
+
+A single place for user calls (`src/lib/research.ts`), sorted for free on the device: no AI, no network.
+
+- **People and calls are records; feedback is derived.** A `Person` has a free-text `persona` (segment) that groups people. A `Call` belongs to one person and holds bullet `points` plus the `features` it was about. Feedback items are computed from call points on every render (`feedbackItems(data)`), like action items, so changing the rules re-sorts old calls.
+- **Feedback type (tone).** Hand-set wins (`call.tones[pointKey]`, set with `setPointTone`, pruned by `saveCall` when the point is gone). Then a leading mark: `-` pain, `?` ask, `+` love, or `Pain: / Issue: / Ask: / Idea: / Wish: / Love: / Note: …`. Then keywords, checked in order pain → ask → love (so "loves it but it's slow" is pain and "would love X" is an ask); otherwise `note`. The point key is the lower-cased text without the mark.
+- **Features.** A point's own `#tags` file it under those features; otherwise it inherits the call's `features`. Keys are lower-case and hyphenated (`featureKey`), so "Smart culling" and `#smart-culling` are one feature; the first name typed on a call is the display name. Points with no feature go to a "No feature" group.
+- **Derivations.** `featureGroups` (per feature: items, tone counts, people, personas, last date; most mentioned first), `personStats` (calls, last call, tone counts, top features), `knownFeatures` / `knownPersonas` for suggestions, `matches` for search, `featureReportText` for **Copy feedback**.
+- **Store actions.** `savePerson`, `ensurePerson(name, persona)` (case-insensitive, like `ensureProject`), `deletePerson` (also removes their calls; `restorePerson` brings both back), `saveCall`, `deleteCall` / `restoreCall`, `setPointTone`.
+
 ## Install and offline (PWA)
 
 - `index.html` links `manifest.webmanifest` and `apple-touch-icon.png` and sets the `apple-mobile-web-app-*` meta tags (status bar style `default`, so content never sits under the status bar).
@@ -132,7 +146,7 @@ Quarterly goals (`src/lib/goals.ts`), measured by evidence linked from notes, fo
 
 ## Routing
 
-Hash routing (`#today`, `#calendar`, `#actions`, ...) via `useRoute()`. No router dependency, deep links work on static hosting without rewrites.
+Hash routing (`#today`, `#calendar`, `#actions`, `#goals`, `#research`, ...) via `useRoute()`. No router dependency, deep links work on static hosting without rewrites.
 
 ## Reminders and notifications
 
